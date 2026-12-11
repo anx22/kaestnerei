@@ -93,7 +93,7 @@ function zeige(pfad: string) {
   const b = findeBoard(lesePfad(pfad).slug);
   if (b) return zeigeBoard(b, pfad);
   const el = leeren();
-  startEnde = zeigeStart(el, { boards: BOARDS, favoriten: prefs.favoriten, zuletzt: prefs.zuletzt, oeffne: geheZu, favorit }).ende;
+  startEnde = zeigeStart(el, { boards: BOARDS, favoriten: () => prefs.favoriten, zuletzt: () => prefs.zuletzt, oeffne: geheZu, favorit }).ende;
   return '/';
 }
 

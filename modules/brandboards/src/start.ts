@@ -9,8 +9,9 @@ import { finde, fundPfad, norm } from './bausteine/suche.ts';
  */
 export type StartOpt = {
   boards: Board[];
-  favoriten: string[];
-  zuletzt: string[];
+  /** Getter, damit jede Darstellung den aktuellen Stand der Einstellungen zeigt. */
+  favoriten(): string[];
+  zuletzt(): string[];
   oeffne(pfad: string): void;
   favorit(slug: string): void;
 };
@@ -27,12 +28,12 @@ export function zeigeStart(root: HTMLElement, o: StartOpt) {
   const nachSlug = (s: string[]) => s.map((x) => o.boards.find((b) => b.slug === x)).filter((b): b is Board => !!b);
 
   const liste = () => {
-    const fav = nachSlug(o.favoriten), zul = nachSlug(o.zuletzt).slice(0, 4);
+    const fav = nachSlug(o.favoriten()), zul = nachSlug(o.zuletzt()).slice(0, 4);
     return (fav.length ? `<section aria-labelledby="st-fav"><h2 id="st-fav">Favoriten</h2><div class="kacheln">${fav.map(kachel).join('')}</div></section>` : '')
       + (zul.length ? `<section aria-labelledby="st-zul"><h2 id="st-zul">Zuletzt geöffnet</h2><div class="kacheln">${zul.map(kachel).join('')}</div></section>` : '')
       + `<section aria-labelledby="st-alle"><h2 id="st-alle">Alle Boards <span>${o.boards.length}</span></h2>`
       + (o.boards.length ? `<ul class="alle">${o.boards.map((b) => {
-        const an = o.favoriten.includes(b.slug);
+        const an = o.favoriten().includes(b.slug);
         return `<li><button type="button" class="zeile" data-pfad="/${esc(b.slug)}"><span class="klogo">${logoFrei(b.logo)}</span><span>${esc(b.name)}</span><span class="sec">${b.reiter.length} Reiter</span></button>`
           + `<button type="button" class="stern" data-favorit="${esc(b.slug)}" aria-pressed="${an}" aria-label="${esc(b.name)} ${an ? 'aus den Favoriten nehmen' : 'als Favorit merken'}">${STERN}</button></li>`;
       }).join('')}</ul>` : '<p class="leer">Noch kein Board angelegt.</p>')
