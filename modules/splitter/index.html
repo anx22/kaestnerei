@@ -35,7 +35,6 @@
       </div>
       <p class="error" id="brutto-error" hidden>Bitte einen Betrag in Euro eintragen, etwa 2380,00.</p>
       <p class="notice" id="notice" role="status" hidden></p>
-      <div class="bar" id="bar" aria-hidden="true"></div>
       <ol class="parts" id="stack" aria-label="Aufteilung, Zeile antippen zum Kopieren"></ol>
       <p class="totals" id="totals"></p>
       <p class="sr" id="live" aria-live="polite"></p>
@@ -45,23 +44,23 @@
       <summary>
         <span class="a-title">Annahmen 2026</span>
         <span class="sum-line" id="sumline"></span>
-        <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="a-act" aria-hidden="true"><span class="a-open">Anpassen</span><span class="a-close">Schließen</span></span>
       </summary>
       <div class="assume-body">
         <div class="line">
-          <label for="zve">Zu versteuerndes Einkommen</label>
+          <span class="lbl"><label for="zve">Zu versteuerndes Einkommen</label><span class="tipwrap" data-tip="zve"></span></span>
           <span class="ctl"><input class="text-input" id="zve" type="text" inputmode="decimal" autocomplete="off" aria-describedby="zve-hint"><span class="unit">€</span></span>
-          <p class="line-hint" id="zve-hint">Gewinn abzüglich Vorsorge und Freibeträgen, nicht der Umsatz.</p>
+          <p class="line-hint error" id="zve-hint" hidden></p>
         </div>
         <fieldset class="line">
-          <legend>Veranlagung</legend>
+          <legend class="lbl">Veranlagung<span class="tipwrap" data-tip="mode"></span></legend>
           <div class="seg sm">
             <label><input type="radio" name="mode" value="single"><span>Einzeln</span></label>
             <label><input type="radio" name="mode" value="joint"><span>Splitting</span></label>
           </div>
         </fieldset>
         <fieldset class="line">
-          <legend>Kirchensteuer</legend>
+          <legend class="lbl">Kirchensteuer<span class="tipwrap" data-tip="church"></span></legend>
           <div class="seg sm">
             <label><input type="radio" name="church" value="0"><span>keine</span></label>
             <label><input type="radio" name="church" value="8"><span>8 %</span></label>
@@ -69,24 +68,23 @@
           </div>
         </fieldset>
         <fieldset class="line">
-          <legend>Rücklage nach</legend>
+          <legend class="lbl">Rücklage nach<span class="tipwrap" data-tip="basis"></span></legend>
           <div class="seg sm">
             <label><input type="radio" name="basis" value="marginal"><span>Grenzsatz</span></label>
             <label><input type="radio" name="basis" value="average"><span>Schnitt</span></label>
           </div>
         </fieldset>
         <div class="line">
-          <label for="ksk">KSK-Beitrag</label>
+          <span class="lbl"><label for="ksk">KSK-Beitrag</label><span class="tipwrap" data-tip="ksk"></span></span>
           <span class="ctl"><input class="text-input short" id="ksk" type="text" inputmode="decimal" autocomplete="off" aria-describedby="ksk-hint"><span class="unit">% netto</span></span>
-          <p class="line-hint" id="ksk-hint" hidden></p>
+          <p class="line-hint error" id="ksk-hint" hidden></p>
         </div>
-        <dl class="figures" id="figures"></dl>
-        <details class="how">
-          <summary>So wird gerechnet</summary>
-          <p>Einkommensteuer nach § 32a EStG, Tarif ab 2026: Grundfreibetrag 12.348 €, 42 % ab 69.879 €, 45 % ab 277.826 €. Splitting besteuert das halbe Einkommen und verdoppelt die Steuer.</p>
-          <p>Soli erst ab 20.350 € Einkommensteuer, bei Splitting ab 40.700 €, mit Milderungszone. Kirchensteuer 8 % in Baden-Württemberg und Bayern, sonst 9 %, vereinfacht vom Steuerbetrag.</p>
-          <p>Der Grenzsatz gilt für jeden weiteren Euro und schützt vor Nachzahlungen. Alle Rücklagen beziehen sich auf das Netto der Rechnung. Schätzung, keine Steuerberatung.</p>
-        </details>
+        <dl class="figures">
+          <dt class="lbl">Steuer im Jahr<span class="tipwrap" data-tip="annual"></span></dt><dd id="f-annual"></dd>
+          <dt class="lbl">Grenzsteuersatz<span class="tipwrap" data-tip="marg"></span></dt><dd id="f-marg"></dd>
+          <dt class="lbl">Durchschnittssatz<span class="tipwrap" data-tip="avg"></span></dt><dd id="f-avg"></dd>
+        </dl>
+        <p class="fine">Tarif 2026 nach § 32a EStG, Soli mit Milderungszone, Kirchensteuer vereinfacht vom Steuerbetrag. Schätzung, keine Steuerberatung.</p>
       </div>
     </details>
   </div>
