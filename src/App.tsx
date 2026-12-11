@@ -39,7 +39,8 @@ export function App() {
           <Route path="/"><Start /></Route>
           <Route path="/zugaenge"><Zugaenge /></Route>
           <Route path="/sammlung/:id">{(p) => <Sammlung id={p.id} />}</Route>
-          <Route path="/werkzeug/:id">{(p) => <Werkzeug id={p.id} />}</Route>
+          {/* Ein Eintrag für Werkzeug und Unterpfade, damit das iframe beim Wechsel im Modul stehen bleibt. */}
+          <Route path="/werkzeug/:id/*?">{(p) => <Werkzeug id={p.id} />}</Route>
           <Route><NotFound /></Route>
         </Switch>
       </Layout>

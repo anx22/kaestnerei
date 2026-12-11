@@ -8,6 +8,11 @@ export type Item = {
 export type Recent = { kind: 'tool' | 'coll' | 'zugang'; refId: string; at: string };
 export type Bootstrap = { zugaenge: Zugang[]; tags: string[]; sammlungen: SammlungKurz[]; recent: Recent[]; moduleOrigin: string };
 
+/** Eintrag im Suchindex eines Moduls. `pfad` ist der Unterpfad im Modul, `unter` die zweite Zeile im Treffer. */
+export type ModulFund = { titel: string; unter: string; wert?: string; text?: string; farbe?: string; pfad: string };
+/** Treffer der Modulsuche, wie die Hülle ihn bekommt. */
+export type ModulTreffer = Omit<ModulFund, 'text'> & { modul: string; modulName: string };
+
 export const COLL_ICONS = ['images', 'clapperboard', 'message-square-text', 'type', 'folder', 'palette', 'book-open', 'music', 'camera', 'film', 'box', 'star'] as const;
 
 /** Normalisiert eine eingegebene Adresse. Liefert null, wenn sie keine http(s)-Adresse ist. */

@@ -7,6 +7,7 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/module-sdk/package.json packages/module-sdk/
 COPY modules/splitter/package.json modules/splitter/
+COPY modules/brandboards/package.json modules/brandboards/
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build && pnpm prune --prod --ignore-scripts=false

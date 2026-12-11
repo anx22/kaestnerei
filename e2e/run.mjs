@@ -193,6 +193,61 @@ try {
   ok((await frame.locator('#brutto').inputValue()) === '1.190,00', 'Splitter-Eingabe bleibt im Modulspeicher erhalten');
   ok(await frame.locator('h1.standalone').isHidden(), 'Modul blendet eigenen Titel eingebettet aus');
 
+  // Brandboards: Board öffnen, Format wählen, Wert kopieren, Reiter per Adresse, Suche der Hülle, HTML-Export
+  await page.goto(`${BASE}/werkzeug/brandboards`);
+  const bb = page.frameLocator('iframe[title="Brandboards"]');
+  const modOrigin = new URL(await page.getAttribute('iframe[title="Brandboards"]', 'src')).origin;
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: modOrigin });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
+  await bb.locator('.zeile[data-pfad="/rheinmetall"]').click({ timeout: 10000 });
+  await bb.locator('[data-reiter="farben"][aria-current=page]').waitFor();
+  await page.waitForFunction(() => location.pathname === '/werkzeug/brandboards/rheinmetall/farben', null, { timeout: 5000 });
+  ok(true, 'Board Rheinmetall öffnet, Adresse zeigt Board und Reiter');
+  await bb.locator('[data-format="RAL"]').click();
+  await bb.locator('button.chip[data-wert="mittelblau"]').click();
+  await bb.locator('.toast.show').waitFor();
+  ok((await bb.locator('.toast').textContent()).includes('RAL 5015'), 'RM Mittelblau als RAL 5015 kopiert (Meldung)');
+  const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
+  ok(clip === null || clip === 'RAL 5015', `Zwischenablage: ${clip ?? 'nicht lesbar'}`);
+  ok(page.url().includes('format=RAL'), 'Kopierformat steht in der Adresse');
+  await shot('brandboard-farben');
+  // Reiter Logo über seine Adresse
+  await page.goto(`${BASE}/werkzeug/brandboards/rheinmetall/logo?logo=din-a3`);
+  await bb.locator('[data-reiter="logo"][aria-current=page]').waitFor({ timeout: 10000 });
+  ok(await bb.locator('[data-wahl="logo"][data-wert-wahl="din-a3"][aria-pressed=true]').count() === 1, 'Adresse öffnet Reiter Logo mit DIN A3');
+  ok((await bb.locator('.kv').first().textContent()).includes('70 mm'), 'Logo A3: 70 mm');
+  await bb.locator('[data-wahl="logo"][data-wert-wahl="din-a4"]').click();
+  const kv = await bb.locator('.kv').first().textContent();
+  ok(['50 mm', '10 / 5 mm', '20 / 15 mm', '12,5 / 7,5 mm', '68 mm'].every((x) => kv.includes(x)), 'Logo A4: 50 mm, Schutzraum 10/5, 20/15, 12,5/7,5 mm, Claim 68 mm');
+  await page.waitForFunction(() => location.search.includes('logo=din-a4'));
+  ok(true, 'Formatwahl im Logo-Reiter steht in der Adresse');
+  await shot('brandboard-logo');
+  // Suche der Hülle springt zum Wert
+  await page.click('.search input[type=search]');
+  await page.keyboard.type('5015');
+  await page.waitForSelector('.opt:has-text("RAL 5015")', { timeout: 5000 });
+  ok((await page.textContent('.res')).includes('in Brandboards · Rheinmetall · Farben'), 'Suche zeigt Treffer in Brandboards mit Kunde und Reiter');
+  await shot('brandboard-suche');
+  await page.click('.opt:has-text("RAL 5015")');
+  await page.waitForFunction(() => location.pathname.endsWith('/rheinmetall/farben') && location.search.includes('wert=mittelblau'));
+  await bb.locator('[data-reiter="farben"][aria-current=page]').waitFor();
+  ok(await bb.locator('[data-format="RAL"][aria-pressed=true]').count() === 1, 'Sprung stellt Kopierformat RAL ein');
+  ok((await bb.locator('button.chip[data-wert="mittelblau"] .val').textContent()) === 'RAL 5015', 'Sprung zeigt RM Mittelblau mit RAL 5015');
+  // HTML-Export
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), bb.locator('[data-aktion="export"]').click()]);
+  const datei = `${process.cwd()}/${OUT}/brandboard-export.html`;
+  await dl.saveAs(datei);
+  ok(dl.suggestedFilename() === 'Brandboard-Rheinmetall.html', `Export heißt ${dl.suggestedFilename()}`);
+  const ex = await ctx.newPage();
+  const exErr = [];
+  ex.on('pageerror', (e) => exErr.push(String(e)));
+  await ex.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  await ex.goto(`file://${datei}`);
+  await ex.waitForSelector('button.chip[data-wert="mittelblau"]');
+  await ex.click('[data-reiter="logo"]');
+  ok((await ex.textContent('.kv')).includes('50 mm') && exErr.length === 0, 'Export läuft offline, mit Reitern und Rechnern');
+  await ex.close();
+
   // Start mit Daten
   await page.click('a.nv[href="/"]');
   await page.waitForSelector('.pins .fav');

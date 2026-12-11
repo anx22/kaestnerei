@@ -21,6 +21,11 @@ export type ModuleManifest = {
   permissions: Array<'storage' | 'clipboard'>;
   /** Suchbegriffe zusätzlich zu Name und Beschreibung. */
   keywords?: string[];
+  /**
+   * Das Modul legt beim Bau `suchindex.json` neben seine index.html (Form: `ModulFund[]`
+   * in shared/types.ts). Die Suche der Hülle zeigt Treffer daraus und springt über den Pfad ins Modul.
+   */
+  search?: boolean;
 };
 
 export const modules: ModuleManifest[] = [
@@ -32,6 +37,16 @@ export const modules: ModuleManifest[] = [
     src: '/splitter/',
     permissions: ['storage', 'clipboard'],
     keywords: ['rechnung', 'steuer', 'ksk', 'mwst', 'rücklage', 'netto', 'brutto'],
+  },
+  {
+    id: 'brandboards',
+    name: 'Brandboards',
+    icon: 'palette',
+    description: 'Corporate Designs der Kunden: Farben kopieren, Logo im Format, Regeln, HTML-Export',
+    src: '/brandboards/',
+    permissions: ['storage', 'clipboard'],
+    keywords: ['brandboard', 'corporate design', 'ci', 'cd', 'farben', 'logo', 'kunde', 'schutzraum'],
+    search: true,
   },
 ];
 

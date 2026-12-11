@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'wouter';
+import { useLocation, useSearch } from 'wouter';
 import { findModule, type ModuleManifest } from '../../modules.config.ts';
-import { FROM_SHELL, isModuleMessage } from '../../packages/module-sdk/src/protocol.ts';
+import { FROM_SHELL, isModuleMessage, isModulePath } from '../../packages/module-sdk/src/protocol.ts';
 import { api } from '../api.ts';
 import { Icon } from '../components/Icon.tsx';
 import { fmtRel } from '../format.ts';
@@ -16,7 +16,8 @@ export function Werkzeug({ id }: { id: string }) {
 
 function ModuleFrame({ m }: { m: ModuleManifest }) {
   const { moduleOrigin, recent, touch, toast } = useStore();
-  const [, navigate] = useLocation();
+  const [loc, navigate] = useLocation();
+  const search = useSearch();
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
@@ -28,6 +29,14 @@ function ModuleFrame({ m }: { m: ModuleManifest }) {
   // Speicher-Token gibt es nur für Module auf dem eigenen Modul-Ursprung.
   const ownOrigin = Boolean(moduleOrigin) && origin === moduleOrigin;
   const readyRef = useRef(false);
+
+  // Unterpfad des Moduls: alles nach /werkzeug/<id>, samt Abfrage. Das Modul meldet
+  // Wechsel, die Hülle ersetzt die Adresse ohne neuen Verlaufseintrag.
+  const basis = `/werkzeug/${m.id}`;
+  const modPath = (loc.slice(basis.length) || '/') + (search ? `?${search}` : '');
+  const pathRef = useRef(modPath);
+  const known = useRef(modPath);
+  pathRef.current = modPath;
 
   useEffect(() => { touch('tool', m.id); }, [m.id, touch]);
 
@@ -43,7 +52,8 @@ function ModuleFrame({ m }: { m: ModuleManifest }) {
         setReady(true);
         setFailed(false);
         if (!ownOrigin) return;
-        try { const t = await issue(); send({ type: 'init', module: m.id, ...t, apiBase: `${origin}/api/${m.id}` }); } catch (err) { toast((err as Error).message); }
+        known.current = pathRef.current;
+        try { const t = await issue(); send({ type: 'init', module: m.id, ...t, apiBase: `${origin}/api/${m.id}`, path: pathRef.current }); } catch (err) { toast((err as Error).message); }
       } else if (d.type === 'token-request') {
         if (!ownOrigin) return;
         try { send({ type: 'token', ...(await issue()) }); } catch { /* Modul fällt auf lokalen Speicher zurück */ }
@@ -51,6 +61,10 @@ function ModuleFrame({ m }: { m: ModuleManifest }) {
         if (Number.isFinite(d.height)) setHeight(Math.max(240, Math.min(d.height, 20000)));
       } else if (d.type === 'notify') {
         toast(String(d.text).slice(0, 200));
+      } else if (d.type === 'path') {
+        if (!isModulePath(d.path)) return;
+        known.current = d.path;
+        if (d.path !== pathRef.current) navigate(`${basis}${d.path === '/' ? '' : d.path}`, { replace: true });
       } else if (d.type === 'navigate') {
         if (typeof d.to === 'string' && d.to.startsWith('/')) navigate(d.to);
       }
@@ -59,7 +73,14 @@ function ModuleFrame({ m }: { m: ModuleManifest }) {
     // Meldet sich das Modul nicht binnen zehn Sekunden, wird das gesagt statt endlos geladen.
     const t = setTimeout(() => { if (!readyRef.current) setFailed(true); }, 10000);
     return () => { window.removeEventListener('message', onMsg); clearTimeout(t); };
-  }, [origin, ownOrigin, m.id, navigate, toast]);
+  }, [origin, ownOrigin, m.id, basis, navigate, toast]);
+
+  // Wechsel in der Hülle, etwa ein Suchtreffer im Modul: dem Modul den neuen Pfad schicken.
+  useEffect(() => {
+    if (!readyRef.current || !ownOrigin || modPath === known.current) return;
+    known.current = modPath;
+    frame.current?.contentWindow?.postMessage({ source: FROM_SHELL, type: 'path', path: modPath }, origin);
+  }, [modPath, origin, ownOrigin]);
 
   return (
     <div className="view" style={{ gap: 12 }}>
