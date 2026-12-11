@@ -45,6 +45,16 @@ danach aus dem Zwischenspeicher.
 3. Eintrag in `modules.config.ts`. Mit Recht `storage` legt der Server `m_<id>` beim Start an.
 4. Im Dockerfile die `package.json` des Moduls vor `pnpm install` kopieren.
 
+Optional:
+
+- **Unterpfade.** Die Hülle reicht alles nach `/werkzeug/<id>` als `k.path` ins Modul.
+  Das Modul meldet Wechsel mit `k.setPath()`, die Hülle ersetzt dann die Adresse ohne
+  neuen Verlaufseintrag; Wechsel aus der Hülle kommen über `k.onPath()`.
+- **Suche.** Mit `search: true` im Steckbrief schreibt das Modul beim Bau
+  `dist/modulsuche/<id>.json` (Form `ModulFund[]`, siehe `shared/types.ts`). Der Ordner
+  liegt außerhalb von `dist/modules`, weil der Modul-Ursprung ohne Anmeldung ausliefert. Die Suche der
+  Hülle zeigt Treffer daraus und springt über den Pfad ins Modul.
+
 ## Lokal
 
 ```

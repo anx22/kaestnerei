@@ -17,5 +17,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "server", "shared", "modules.config.ts", "tests", "scripts", "vite.config.ts", "vitest.config.ts", "drizzle.config.ts", "packages/module-sdk/src"]
+  "include": ["src", "server", "shared", "modules.config.ts", "tests", "scripts", "vite.config.ts", "vitest.config.ts", "drizzle.config.ts", "packages/module-sdk/src", "modules/brandboards/src", "modules/brandboards/boards", "modules/brandboards/build.ts"]
 }

@@ -1,12 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { modules } from '../../modules.config.ts';
-import { hostOf } from '../../shared/types.ts';
+import { hostOf, type ModulTreffer } from '../../shared/types.ts';
 import { api } from '../api.ts';
 import { useStore } from '../store.tsx';
 import { Icon } from './Icon.tsx';
 
-type Hit = { key: string; icon: string; title: string; kind: string; go(): void };
+type Hit = { key: string; icon: string; title: string; kind: string; swatch?: string; zweizeilig?: boolean; go(): void };
 
 const norm = (s: string) => s.toLocaleLowerCase('de').normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -60,16 +60,27 @@ export function Search() {
     const ctl = new AbortController();
     setSearching(true);
     const timer = setTimeout(async () => {
-      try {
-        const rows = await api<Array<{ id: string; title: string; kind: string; sammlungId: string; sammlung: string }>>(`/search?q=${encodeURIComponent(t)}`, { signal: ctl.signal });
-        setRemote(rows.map((r) => ({
+      // Einträge in Sammlungen und Treffer aus den Suchindizes der Module; fällt eine Quelle aus, bleibt die andere.
+      const [items, mods] = await Promise.allSettled([
+        api<Array<{ id: string; title: string; kind: string; sammlungId: string; sammlung: string }>>(`/search?q=${encodeURIComponent(t)}`, { signal: ctl.signal }),
+        api<ModulTreffer[]>(`/modulsuche?q=${encodeURIComponent(t)}`, { signal: ctl.signal }),
+      ]);
+      if (ctl.signal.aborted) return;
+      const rows = items.status === 'fulfilled' ? items.value : [];
+      const mt = mods.status === 'fulfilled' ? mods.value : [];
+      setRemote([
+        ...mt.map((r, i) => ({
+          key: `m:${r.modul}:${i}:${r.pfad}`, icon: modules.find((x) => x.id === r.modul)?.icon ?? 'box', swatch: r.farbe, zweizeilig: true,
+          title: r.wert ? `${r.wert} · ${r.titel}` : r.titel, kind: `in ${r.modulName} · ${r.unter}`,
+          go: () => navigate(`/werkzeug/${r.modul}${r.pfad}`),
+        })),
+        ...rows.map((r) => ({
           key: `i:${r.id}`, icon: r.kind === 'image' ? 'image' : r.kind === 'link' ? 'link' : 'sticky-note', title: r.title || '(ohne Titel)',
           kind: `in ${r.sammlung}`, go: () => navigate(`/sammlung/${r.sammlungId}?item=${r.id}`),
-        })));
-        setSearching(false);
-      } catch {
-        if (!ctl.signal.aborted) { setSearching(false); setWantFirst(false); } /* Suche bleibt lokal */
-      }
+        })),
+      ]);
+      setSearching(false);
+      if (items.status === 'rejected' && mods.status === 'rejected') setWantFirst(false); /* Suche bleibt lokal */
     }, 160);
     return () => { clearTimeout(timer); ctl.abort(); };
   }, [q, navigate]);
@@ -127,10 +138,10 @@ export function Search() {
         <div className="res" id={listId} role="listbox" aria-label="Suchergebnisse">
           {hits.length === 0 ? <p className="empty-res" role="status">{searching ? 'Suche …' : `Nichts gefunden für „${q.trim()}“.`}</p> : hits.map((h, i) => (
             <div
-              key={h.key} id={`${listId}-${i}`} role="option" aria-selected={i === active} className="opt"
+              key={h.key} id={`${listId}-${i}`} role="option" aria-selected={i === active} className={h.zweizeilig ? 'opt zwei' : 'opt'}
               onPointerEnter={() => setActive(i)} onClick={() => pick(h)}
             >
-              <Icon name={h.icon} />
+              {h.swatch ? <i className="swatch" style={{ background: h.swatch }} aria-hidden="true" /> : <Icon name={h.icon} />}
               <span className="t"><Highlight text={h.title} q={q.trim()} /></span>
               <span className="k">{h.kind}</span>
             </div>

@@ -8,6 +8,7 @@ import type { AppDeps } from './deps.ts';
 import { moduleApiRoutes, moduleTokenRoutes } from './modules.ts';
 import { dataRoutes } from './routes/data.ts';
 import { mediaRoutes } from './routes/media.ts';
+import { modulsucheRoutes } from './routes/modulsuche.ts';
 import { startRoutes } from './routes/start.ts';
 import { serveFile } from './static.ts';
 import { MAX_UPLOAD_BYTES } from './storage.ts';
@@ -84,6 +85,7 @@ export function createApp(deps: AppDeps, distDir = join(process.cwd(), 'dist')) 
   api.route('/', mediaRoutes(deps));
   api.route('/', startRoutes(deps));
   api.route('/', moduleTokenRoutes(deps));
+  api.route('/', modulsucheRoutes(`${distDir}/modulsuche`));
   api.all('*', (c) => c.json({ error: 'Unbekannte Route' }, 404));
   shell.route('/api', api);
   shell.get('*', async (c) => {

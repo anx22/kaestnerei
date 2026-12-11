@@ -1,4 +1,4 @@
-import { FROM_MODULE, isShellMessage, type ModuleMessage } from './protocol.ts';
+import { FROM_MODULE, isModulePath, isShellMessage, type ModuleMessage } from './protocol.ts';
 
 /**
  * Bridge für Module. Ein Modul ruft `connect()` einmal auf und bekommt Höhenanpassung,
@@ -9,11 +9,18 @@ import { FROM_MODULE, isShellMessage, type ModuleMessage } from './protocol.ts';
  *   await k.storage.set('einstellungen', { … });
  *
  * Läuft das Modul ohne Hülle (direkt geöffnet), fällt der Speicher auf localStorage zurück.
+ *
+ * Unterpfade: `path` ist der Pfad, mit dem die Hülle das Modul geöffnet hat (`''` ohne
+ * Unterpfad). `setPath()` meldet einen Wechsel, `onPath()` hört auf Wechsel aus der Hülle.
+ * Module, die keine Unterpfade kennen, ignorieren beides.
  */
 export type Kaestnerei = {
   embedded: boolean;
+  path: string;
   notify(text: string): void;
   navigate(to: string): void;
+  setPath(path: string): void;
+  onPath(cb: (path: string) => void): void;
   storage: { get<T>(key: string): Promise<T | null>; set(key: string, value: unknown): Promise<void>; remove(key: string): Promise<void> };
 };
 
@@ -42,11 +49,19 @@ export function connect(opts: { shellOrigin?: string; timeoutMs?: number } = {})
     setTimeout(res, 3000);
   });
 
+  const apiFetch = async (path: string, init: RequestInit = {}, retry = true): Promise<Response> => {
+    if (!session) throw new Error('Keine Verbindung zur Kästnerei');
+    const headers = new Headers(init.headers);
+    headers.set('Authorization', `Bearer ${session.token}`);
+    if (typeof init.body === 'string' && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    const r = await fetch(`${session.apiBase}/${path.replace(/^\//, '')}`, { ...init, headers });
+    if (r.status === 401 && retry) { await freshToken(); return apiFetch(path, init, false); }
+    return r;
+  };
+
   const remote = {
-    async call(method: string, key: string, body?: string, retry = true): Promise<unknown> {
-      if (!session) throw new Error('Keine Verbindung zur Kästnerei');
-      const r = await fetch(`${session.apiBase}/kv/${encodeURIComponent(key)}`, { method, body, headers: { Authorization: `Bearer ${session.token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) } });
-      if (r.status === 401 && retry) { await freshToken(); return remote.call(method, key, body, false); }
+    async call(method: string, key: string, body?: string): Promise<unknown> {
+      const r = await apiFetch(`kv/${encodeURIComponent(key)}`, { method, body });
       if (!r.ok) throw new Error(`Speicher antwortet mit ${r.status}`);
       return r.json();
     },
@@ -74,11 +89,17 @@ export function connect(opts: { shellOrigin?: string; timeoutMs?: number } = {})
     ro.observe(document.body);
   }
 
+  let initialPath = '';
+  const pathListeners: Array<(p: string) => void> = [];
+
   return new Promise((resolve) => {
     const api = (store: typeof local): Kaestnerei => ({
       embedded,
+      path: initialPath,
       notify: (text) => post({ type: 'notify', text }),
       navigate: (to) => post({ type: 'navigate', to }),
+      setPath: (path) => { if (isModulePath(path)) post({ type: 'path', path }); },
+      onPath: (cb) => { pathListeners.push(cb); },
       storage: store,
     });
     if (!embedded) { resolve(api(local)); return; }
@@ -90,6 +111,7 @@ export function connect(opts: { shellOrigin?: string; timeoutMs?: number } = {})
       if (e.data.type === 'init') {
         parentOrigin = e.origin;
         session = { module: e.data.module, token: e.data.token, exp: e.data.exp, apiBase: e.data.apiBase };
+        if (isModulePath(e.data.path)) initialPath = e.data.path;
         clearTimeout(timer);
         resolve(api(adaptive));
         // Token kurz vor Ablauf erneuern lassen
@@ -99,6 +121,8 @@ export function connect(opts: { shellOrigin?: string; timeoutMs?: number } = {})
         session.token = e.data.token; session.exp = e.data.exp;
         const waiting = tokenWaiters; tokenWaiters = [];
         for (const w of waiting) w();
+      } else if (e.data.type === 'path' && isModulePath(e.data.path)) {
+        for (const cb of pathListeners) cb(e.data.path);
       }
     });
     post({ type: 'ready' });

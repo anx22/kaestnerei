@@ -88,6 +88,22 @@ importers:
         specifier: ^3.13.0
         version: 3.13.0(react@19.3.1)
 
+  modules/brandboards:
+    dependencies:
+      '@kaestnerei/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@fontsource/ibm-plex-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(tsx@4.23.15)
+
   modules/splitter:
     dependencies:
       '@kaestnerei/module-sdk':

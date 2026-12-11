@@ -1,0 +1,48 @@
+/* Seite des Moduls und Startansicht in der Gestaltung der Kästnerei: weiße Fläche,
+   Blau nur für Klickbares, kleine Überschriften. Das Board selbst gestalten die Bausteine. */
+:root {
+  --k-ink: #161616; --k-sec: #525252; --k-line: #e0e0e0; --k-layer: #f4f4f4; --k-blue: #0f62fe; --k-blue-l: #edf5ff;
+  --k-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { background: #fff; }
+body { margin: 0; color: var(--k-ink); font: 15px/1.45 var(--k-font); padding: 16px 20px 24px; }
+#app { max-width: 1240px; margin: 0 auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.start { display: grid; gap: 20px; }
+.start h2 { font-size: 14px; font-weight: 700; color: var(--k-sec); margin: 0 0 8px; text-transform: none; }
+.start h2 span { font-weight: 400; }
+.ssuche { display: flex; align-items: center; gap: 8px; max-width: 560px; background: var(--k-layer); border: 2px solid transparent; border-radius: 12px; padding: 0 12px; min-height: 44px; }
+.ssuche:focus-within { border-color: var(--k-blue); background: #fff; }
+.ssuche svg { width: 18px; height: 18px; stroke: var(--k-sec); flex: none; }
+.ssuche input { flex: 1; border: 0; background: transparent; font: 15px var(--k-font); color: var(--k-ink); min-height: 40px; outline: none; }
+.sinhalt { display: grid; gap: 24px; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.kachel { all: unset; box-sizing: border-box; display: grid; gap: 10px; padding: 16px; border: 1px solid var(--k-line); border-radius: 12px; cursor: pointer; background: #fff; }
+.kachel:hover { border-color: var(--k-blue); }
+.kachel:focus-visible, .zeile:focus-visible, .stern:focus-visible, .treffer button:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 2px; }
+.kachel .klogo svg { height: 36px; width: auto; max-width: 100%; display: block; }
+.kname { font-weight: 700; color: var(--k-blue); }
+.kfarben { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
+.kfarben i { flex: 1; }
+.alle, .treffer { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--k-line); }
+.alle li { display: flex; align-items: center; border-bottom: 1px solid var(--k-line); }
+.zeile { all: unset; box-sizing: border-box; flex: 1; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 10px 4px; cursor: pointer; color: var(--k-blue); font-weight: 600; }
+.zeile .klogo svg { height: 24px; width: auto; max-width: 96px; display: block; }
+.zeile:hover { background: var(--k-blue-l); }
+.sec { color: var(--k-sec); font-weight: 400; font-size: 14px; }
+.stern { all: unset; box-sizing: border-box; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; border-radius: 8px; }
+.stern svg { width: 20px; height: 20px; fill: none; stroke: var(--k-blue); stroke-width: 1.8; stroke-linejoin: round; }
+.stern[aria-pressed=true] svg { fill: var(--k-blue); }
+.stern:hover { background: var(--k-blue-l); }
+.treffer li { border-bottom: 1px solid var(--k-line); }
+.treffer button { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 4px; cursor: pointer; }
+.treffer button:hover { background: var(--k-blue-l); }
+.treffer .wert { color: var(--k-blue); }
+.dot { display: inline-block; width: 22px; height: 22px; border: 1px solid var(--k-line); border-radius: 4px; }
+.dot.leer { border: 0; }
+mark { background: #ffe08a; color: inherit; }
+.leer { color: var(--k-sec); margin: 0; }
+@media (max-width: 600px) { body { padding: 12px; } .zeile { grid-template-columns: 64px minmax(0, 1fr); } .zeile .sec { display: none; } }
