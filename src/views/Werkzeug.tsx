@@ -1,0 +1,77 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'wouter';
+import { findModule, type ModuleManifest } from '../../modules.config.ts';
+import { FROM_SHELL, isModuleMessage } from '../../packages/module-sdk/src/protocol.ts';
+import { api } from '../api.ts';
+import { Icon } from '../components/Icon.tsx';
+import { fmtRel } from '../format.ts';
+import { useStore } from '../store.tsx';
+import { NotFound } from './NotFound.tsx';
+
+export function Werkzeug({ id }: { id: string }) {
+  const m = findModule(id);
+  if (!m) return <NotFound text="Dieses Werkzeug gibt es nicht." />;
+  return <ModuleFrame key={m.id} m={m} />;
+}
+
+function ModuleFrame({ m }: { m: ModuleManifest }) {
+  const { moduleOrigin, recent, touch, toast } = useStore();
+  const [, navigate] = useLocation();
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [last] = useState(() => recent.find((r) => r.kind === 'tool' && r.refId === m.id)?.at);
+
+  const src = /^https?:\/\//.test(m.src) ? m.src : moduleOrigin ? `${moduleOrigin}${m.src}` : '';
+  const origin = src ? new URL(src).origin : '';
+
+  useEffect(() => { touch('tool', m.id); }, [m.id, touch]);
+
+  useEffect(() => {
+    if (!origin) return;
+    const send = (msg: object) => frame.current?.contentWindow?.postMessage({ source: FROM_SHELL, ...msg }, origin);
+    const issue = () => api<{ token: string; exp: number }>(`/modules/${m.id}/token`, { method: 'POST' });
+    const onMsg = async (e: MessageEvent) => {
+      if (e.origin !== origin || e.source !== frame.current?.contentWindow || !isModuleMessage(e.data)) return;
+      const d = e.data;
+      if (d.type === 'ready') {
+        setReady(true);
+        try { const t = await issue(); send({ type: 'init', module: m.id, ...t, apiBase: `${origin}/api/${m.id}` }); } catch (err) { toast((err as Error).message); }
+      } else if (d.type === 'token-request') {
+        try { send({ type: 'token', ...(await issue()) }); } catch { /* Modul fällt auf lokalen Speicher zurück */ }
+      } else if (d.type === 'resize') {
+        if (Number.isFinite(d.height)) setHeight(Math.max(240, Math.min(d.height, 20000)));
+      } else if (d.type === 'notify') {
+        toast(String(d.text).slice(0, 200));
+      } else if (d.type === 'navigate') {
+        if (typeof d.to === 'string' && d.to.startsWith('/')) navigate(d.to);
+      }
+    };
+    window.addEventListener('message', onMsg);
+    const t = setTimeout(() => setFailed((f) => f || !frame.current), 10000);
+    return () => { window.removeEventListener('message', onMsg); clearTimeout(t); };
+  }, [origin, m.id, navigate, toast]);
+
+  return (
+    <div className="view" style={{ gap: 16 }}>
+      <div className="titlerow"><h1 className="mega disp">{m.name}</h1></div>
+      <div className="sh">
+        <span className="pill"><Icon name={m.icon} size={18} />Werkzeug</span>
+        <span className="sec">{last ? `zuletzt geöffnet ${fmtRel(last)}` : 'zum ersten Mal geöffnet'}</span>
+      </div>
+      <div className={ready ? 'slot ready' : 'slot'}>
+        <div className="loading">{failed ? 'Das Modul antwortet nicht.' : 'Modul wird geladen …'}</div>
+        {src ? (
+          <iframe
+            ref={frame} title={m.name} src={src}
+            sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups allow-popups-to-escape-sandbox"
+            allow="clipboard-write" referrerPolicy="no-referrer"
+            style={height ? { height } : undefined}
+            onLoad={() => setTimeout(() => setReady(true), 1500)}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}

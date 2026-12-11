@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Einkünfte-Splitter</title>
+</head>
+<body>
+<div class="page">
+  <h1 class="standalone">Einkünfte-Splitter</h1>
+  <div class="grid">
+    <section class="sheet" aria-label="Rechnung und Aufteilung">
+      <p class="sample" id="sample" hidden>Beispielwerte. Trag deinen Rechnungsbetrag ein.</p>
+      <div class="entry">
+        <div class="field">
+          <label for="brutto" id="brutto-label">Rechnungsbetrag brutto</label>
+          <div class="amount-row">
+            <input class="amount" id="brutto" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="brutto-error">
+            <span class="amount-unit" aria-hidden="true">€</span>
+          </div>
+          <p class="error" id="brutto-error" hidden>Bitte einen Betrag in Euro eintragen, etwa 2380,00.</p>
+          <div class="adds" id="adds"></div>
+          <button type="button" class="add-btn" id="add-btn">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2"/></svg>
+            Weitere Rechnung addieren
+          </button>
+        </div>
+        <fieldset class="field">
+          <legend>MwSt.</legend>
+          <div class="seg-opts">
+            <label><input type="radio" name="vat" value="19"><span>19 %</span></label>
+            <label><input type="radio" name="vat" value="7"><span>7 %</span></label>
+            <label><input type="radio" name="vat" value="0"><span>keine</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="result">
+        <p class="notice" id="notice" role="status" hidden></p>
+        <ol class="stack" id="stack" aria-label="Aufteilung, Betrag antippen zum Kopieren"></ol>
+        <p class="sr" id="live" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <details class="sheet assume" id="assume">
+      <summary>
+        <h2>Annahmen für 2026</h2>
+        <span class="sum-line" id="sumline"></span>
+        <span class="chev" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></span>
+      </summary>
+      <div class="assume-body">
+        <div class="line">
+          <label for="zve">Zu versteuerndes Einkommen</label>
+          <span class="ctl"><input class="text-input" id="zve" type="text" inputmode="decimal" autocomplete="off" aria-describedby="zve-hint"><span class="unit">€/Jahr</span></span>
+          <p class="line-hint" id="zve-hint">Gewinn abzüglich Vorsorge und Freibeträgen, nicht der Umsatz.</p>
+        </div>
+        <fieldset class="line">
+          <legend>Veranlagung</legend>
+          <div class="seg-opts">
+            <label><input type="radio" name="mode" value="single"><span>Einzeln</span></label>
+            <label><input type="radio" name="mode" value="joint"><span>Splitting</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="line">
+          <legend>Kirchensteuer</legend>
+          <div class="seg-opts">
+            <label><input type="radio" name="church" value="0"><span>keine</span></label>
+            <label><input type="radio" name="church" value="8"><span>8 %</span></label>
+            <label><input type="radio" name="church" value="9"><span>9 %</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="line">
+          <legend>Rücklage nach</legend>
+          <div class="seg-opts">
+            <label><input type="radio" name="basis" value="marginal"><span>Grenzsatz</span></label>
+            <label><input type="radio" name="basis" value="average"><span>Durchschnitt</span></label>
+          </div>
+        </fieldset>
+        <div class="line">
+          <label for="ksk">KSK-Beitrag</label>
+          <span class="ctl"><input class="text-input short" id="ksk" type="text" inputmode="decimal" autocomplete="off" aria-describedby="ksk-hint"><span class="unit">% netto</span></span>
+          <p class="line-hint" id="ksk-hint" hidden></p>
+        </div>
+        <dl class="figures" id="figures"></dl>
+        <details class="how">
+          <summary>So wird gerechnet</summary>
+          <p>Einkommensteuer nach § 32a EStG, Tarif ab 2026: Grundfreibetrag 12.348 €, 42 % ab 69.879 €, 45 % ab 277.826 €. Splitting besteuert das halbe Einkommen und verdoppelt die Steuer.</p>
+          <p>Soli erst ab 20.350 € Einkommensteuer, bei Splitting ab 40.700 €, mit Milderungszone. Kirchensteuer 8 % in Baden-Württemberg und Bayern, sonst 9 %, vereinfacht vom Steuerbetrag.</p>
+          <p>Der Grenzsatz gilt für jeden weiteren Euro und schützt vor Nachzahlungen. Alle Rücklagen beziehen sich auf das Netto der Rechnung. Schätzung, keine Steuerberatung.</p>
+        </details>
+      </div>
+    </details>
+  </div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

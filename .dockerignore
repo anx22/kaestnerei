@@ -1,0 +1,8 @@
+node_modules
+**/node_modules
+dist
+data
+e2e/out
+.env
+.env.*
+.git

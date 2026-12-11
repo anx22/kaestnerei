@@ -1,0 +1,128 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'wouter';
+import { modules } from '../../modules.config.ts';
+import { hostOf } from '../../shared/types.ts';
+import { api } from '../api.ts';
+import { useStore } from '../store.tsx';
+import { Icon } from './Icon.tsx';
+
+type Hit = { key: string; icon: string; title: string; kind: string; go(): void };
+
+const norm = (s: string) => s.toLocaleLowerCase('de').normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+function Highlight({ text, q }: { text: string; q: string }) {
+  const i = norm(text).indexOf(norm(q));
+  if (!q || i < 0) return <>{text}</>;
+  return <>{text.slice(0, i)}<mark>{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
+}
+
+/**
+ * Ein Suchfeld für alles: Werkzeuge, Sammlungen, Zugänge sofort aus dem Speicher,
+ * Einträge in Sammlungen kurz danach vom Server. Pfeiltasten wählen, Enter öffnet.
+ */
+export function Search() {
+  const { zugaenge, sammlungen, touch } = useStore();
+  const [, navigate] = useLocation();
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const [remote, setRemote] = useState<Hit[]>([]);
+  const input = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const listId = useId();
+
+  const close = (clear: boolean) => { setOpen(false); if (clear) setQ(''); };
+
+  const local = useMemo<Hit[]>(() => {
+    const t = norm(q.trim());
+    if (!t) return [];
+    const m = (...s: string[]) => s.some((x) => norm(x).includes(t));
+    return [
+      ...modules.filter((x) => m(x.name, x.description, ...(x.keywords ?? []))).map((x) => ({
+        key: `t:${x.id}`, icon: x.icon, title: x.name, kind: 'Werkzeug', go: () => navigate(`/werkzeug/${x.id}`),
+      })),
+      ...sammlungen.filter((x) => m(x.name)).map((x) => ({
+        key: `c:${x.id}`, icon: x.icon, title: x.name, kind: 'Sammlung', go: () => navigate(`/sammlung/${x.id}`),
+      })),
+      ...zugaenge.filter((x) => m(x.name, hostOf(x.url), x.tag)).map((x) => ({
+        key: `z:${x.id}`, icon: 'bookmark', title: x.name, kind: `Zugang · ${hostOf(x.url)}`,
+        go: () => { touch('zugang', x.id); window.open(x.url, '_blank', 'noopener'); },
+      })),
+    ].slice(0, 12);
+  }, [q, modules, sammlungen, zugaenge, navigate, touch]);
+
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2) { setRemote([]); return; }
+    const ctl = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const rows = await api<Array<{ id: string; title: string; kind: string; sammlungId: string; sammlung: string }>>(`/search?q=${encodeURIComponent(t)}`, { signal: ctl.signal });
+        setRemote(rows.map((r) => ({
+          key: `i:${r.id}`, icon: r.kind === 'image' ? 'image' : r.kind === 'link' ? 'link' : 'sticky-note', title: r.title || '(ohne Titel)',
+          kind: `in ${r.sammlung}`, go: () => navigate(`/sammlung/${r.sammlungId}?item=${r.id}`),
+        })));
+      } catch { /* Suche bleibt lokal */ }
+    }, 160);
+    return () => { clearTimeout(timer); ctl.abort(); };
+  }, [q, navigate]);
+
+  const hits = [...local, ...remote];
+  useEffect(() => { setActive(0); }, [q]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = document.activeElement;
+      const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.isContentEditable;
+      if (e.key === '/' && !typing && !document.querySelector('dialog[open]')) { e.preventDefault(); input.current?.focus(); }
+    };
+    const onDown = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onDown);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown); };
+  }, []);
+
+  const pick = (h: Hit | undefined) => { if (!h) return; h.go(); close(true); input.current?.blur(); };
+  const show = open && q.trim().length > 0;
+
+  return (
+    <div className="search" ref={box}>
+      <label className="find">
+        <Icon name="search" size={18} />
+        <span className="sr">Suchen</span>
+        <input
+          ref={input} type="search" placeholder="Suchen" autoComplete="off" spellCheck={false} value={q}
+          role="combobox" aria-expanded={show} aria-controls={listId} aria-autocomplete="list"
+          aria-activedescendant={show && hits[active] ? `${listId}-${active}` : undefined}
+          onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, hits.length - 1)); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+            else if (e.key === 'Enter') { e.preventDefault(); pick(hits[active]); }
+            else if (e.key === 'Escape') { if (q) setQ(''); else input.current?.blur(); close(false); }
+          }}
+        />
+        {q ? (
+          <button type="button" className="clr" aria-label="Suche leeren" onClick={() => { setQ(''); input.current?.focus(); }}>
+            <Icon name="x" size={16} />
+          </button>
+        ) : <kbd aria-hidden="true">/</kbd>}
+      </label>
+      {show ? (
+        <div className="res" id={listId} role="listbox" aria-label="Suchergebnisse">
+          {hits.length === 0 ? <p className="empty-res">Nichts gefunden für „{q.trim()}“.</p> : hits.map((h, i) => (
+            <div
+              key={h.key} id={`${listId}-${i}`} role="option" aria-selected={i === active} className="opt"
+              onPointerEnter={() => setActive(i)} onClick={() => pick(h)}
+            >
+              <Icon name={h.icon} />
+              <span className="t"><Highlight text={h.title} q={q.trim()} /></span>
+              <span className="k">{h.kind}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}

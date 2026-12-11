@@ -1,0 +1,6 @@
+packages:
+  - "modules/*"
+  - "packages/*"
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
