@@ -32,7 +32,7 @@ export function mountAnsicht(root: HTMLElement, board: Board, opts: AnsichtOpt) 
 
   const ctx = (): Ctx => ({ board, format, export: opts.export, wahl: (n, std) => z.wahl[n] ?? std });
 
-  root.innerHTML = `${logoSprite(board.logo)}${board.stil ? `<style>${board.stil}</style>` : ''}<div class="bb" style="${farbvariablen(board)}">`
+  root.innerHTML = `${logoSprite(board.logo)}${board.stil ? `<style>${board.stil}</style>` : ''}<div class="bb${opts.export ? ' export' : ''}" style="${farbvariablen(board)}">`
     + `<header class="bb-top"><div class="row1"><div class="brand">${logo(board.logo, { klasse: 'blogo' })}<b>${esc(board.name)}</b></div>`
     + `<label class="bsearch"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr">Board durchsuchen</span><input type="search" class="bq" placeholder="Suchen: Farbe, Wert, Regel …" autocomplete="off" spellcheck="false"></label>`
     + `<span class="hint"><i></i>Akzent = klickbar</span>${opts.aktionen ?? ''}</div>`
@@ -50,10 +50,7 @@ export function mountAnsicht(root: HTMLElement, board: Board, opts: AnsichtOpt) 
     const r = reiterVon(z.reiter);
     for (const t of root.querySelectorAll<HTMLElement>('[data-reiter]')) t.setAttribute('aria-current', t.dataset.reiter === r.id ? 'page' : 'false');
     main.innerHTML = `<h2 class="sr">${esc(r.titel)}</h2>${r.html(ctx())}`;
-    r.mount?.(main, {
-      ...ctx(), melden,
-      setWahl: (n, v) => { z = { ...z, wahl: { ...z.wahl, [n]: v }, wert: undefined }; zeige(); opts.onZustand(z, format); },
-    });
+    r.mount?.(main, ctx());
   }
 
   function springe() {
@@ -63,6 +60,9 @@ export function mountAnsicht(root: HTMLElement, board: Board, opts: AnsichtOpt) 
     ziel.scrollIntoView({ block: 'center' });
     ziel.classList.add('ziel');
     setTimeout(() => ziel.classList.remove('ziel'), 2400);
+    // Sprung erledigt: Ziel aus der Adresse nehmen, damit derselbe Treffer erneut springt.
+    z = { ...z, wert: undefined };
+    opts.onZustand(z, format);
   }
 
   /** Neuer Zustand von außen, etwa aus der Adresse. `fmt` stellt das Kopierformat um. */
@@ -145,5 +145,5 @@ export function mountAnsicht(root: HTMLElement, board: Board, opts: AnsichtOpt) 
   document.addEventListener('keydown', onKey);
 
   setze(z);
-  return { setze, melden, ende: () => document.removeEventListener('keydown', onKey) };
+  return { setze, melden, format: () => format, ende: () => document.removeEventListener('keydown', onKey) };
 }

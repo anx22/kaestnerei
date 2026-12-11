@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -9,6 +9,7 @@ import { balken, claimbreite, headline, logoMasse } from '../modules/brandboards
 import { farbexport } from '../modules/brandboards/src/bausteine/farben.ts';
 import { finde, fundPfad } from '../modules/brandboards/src/bausteine/suche.ts';
 import type { Ctx } from '../modules/brandboards/src/board.ts';
+import { exportSeite } from '../modules/brandboards/src/export.ts';
 import { lesePfad, schreibePfad } from '../modules/brandboards/src/pfad.ts';
 import { isModulePath } from '../packages/module-sdk/src/protocol.ts';
 import { modulsucheRoutes, sucheImIndex, normSuche } from '../server/routes/modulsuche.ts';
@@ -78,6 +79,16 @@ describe('Rheinmetall: Board', () => {
     expect(f).toMatchObject({ titel: 'RM Mittelblau', wert: 'RAL 5015', format: 'RAL', ziel: 'mittelblau' });
     expect(fundPfad('rheinmetall', f!)).toBe('/rheinmetall/farben?format=RAL&wert=mittelblau');
   });
+  it('Export: Skript und Stil können die Seite nicht vorzeitig schließen', () => {
+    const html = exportSeite(rheinmetall, 'a="</script><!--"', 'b{}</style>');
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+    expect(html.match(/<\/style>/g)).toHaveLength(1);
+    expect(html).not.toContain('<!--"');
+  });
+  it('Export lässt interne Angaben weg', () => {
+    expect(rheinmetall.reiter[1]!.html({ ...ctx(), export: true })).not.toContain('X:\\');
+    expect(rheinmetall.reiter[1]!.html(ctx())).toContain('X:\\');
+  });
   it('Farbexport als CSS-Variablen', () => {
     expect(farbexport('css', rheinmetall.farben!, rheinmetall.formate, 'HEX')).toContain('--rm-mittelblau: #007ec1;');
   });
@@ -98,6 +109,9 @@ describe('Brandboards: Adressen', () => {
     expect(isModulePath('rheinmetall')).toBe(false);
     expect(isModulePath('/a b')).toBe(false);
     expect(isModulePath(`/${'x'.repeat(600)}`)).toBe(false);
+    expect(isModulePath('/rheinmetall/../../zugaenge')).toBe(false);
+    expect(isModulePath('/a/%2E%2e/b')).toBe(false);
+    expect(isModulePath('/rheinmetall#farben')).toBe(false);
   });
 });
 
@@ -115,8 +129,7 @@ describe('Modulsuche der Hülle', () => {
   });
   it('Route liest suchindex.json der Module mit search: true', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'modsuche-'));
-    mkdirSync(join(dir, 'brandboards'));
-    writeFileSync(join(dir, 'brandboards', 'suchindex.json'), JSON.stringify(idx.map(({ n: _, ...f }) => f)));
+    writeFileSync(join(dir, 'brandboards.json'), JSON.stringify(idx.map(({ n: _, ...f }) => f)));
     const list = [{ id: 'brandboards', name: 'Brandboards', icon: 'palette', description: '', src: '/brandboards/', permissions: [], search: true }, { id: 'ohne', name: 'Ohne', icon: 'box', description: '', src: '/ohne/', permissions: [], search: true }];
     const r = modulsucheRoutes(dir, list as never);
     const res = await r.request('/modulsuche?q=5015');

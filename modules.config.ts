@@ -22,8 +22,8 @@ export type ModuleManifest = {
   /** Suchbegriffe zusätzlich zu Name und Beschreibung. */
   keywords?: string[];
   /**
-   * Das Modul legt beim Bau `suchindex.json` neben seine index.html (Form: `ModulFund[]`
-   * in shared/types.ts). Die Suche der Hülle zeigt Treffer daraus und springt über den Pfad ins Modul.
+   * Das Modul schreibt beim Bau `dist/modulsuche/<id>.json` (Form: `ModulFund[]` in
+   * shared/types.ts), außerhalb des öffentlich ausgelieferten Modulordners. Die Suche der Hülle zeigt Treffer daraus und springt über den Pfad ins Modul.
    */
   search?: boolean;
 };

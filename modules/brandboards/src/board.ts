@@ -42,14 +42,13 @@ export type Ctx = {
   /** Auswahl eines Umschalters aus der Adresse, etwa das Format eines Rechners. */
   wahl(name: string, standard: string): string;
 };
-export type MountCtx = Ctx & { setWahl(name: string, wert: string): void; melden(text: string): void };
 
 export type Reiter = {
   id: string;
   titel: string;
   html(ctx: Ctx): string;
   /** Verhalten nach dem Einsetzen, etwa Eingaben eines Rechners. */
-  mount?(el: HTMLElement, ctx: MountCtx): void;
+  mount?(el: HTMLElement, ctx: Ctx): void;
 };
 
 export type Board = {

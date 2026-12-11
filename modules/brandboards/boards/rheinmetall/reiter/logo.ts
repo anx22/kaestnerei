@@ -45,7 +45,7 @@ const kacheln = (L: Logo) => richtigFalsch([
 export const logoReiter: Reiter = {
   id: 'logo',
   titel: 'Logo',
-  html: ({ board, wahl }) => {
+  html: ({ board, wahl, export: exp }) => {
     const L = board.logo, sk = skizzen(L);
     const id = wahl('logo', 'din-a4');
     const f = LOGOFORMATE.find((x) => x.id === id) ?? null;
@@ -73,7 +73,7 @@ export const logoReiter: Reiter = {
         id: 'varianten',
         hinweis: 'Freigabe durch das Corporate Design-Team (Rheinmetall Corporate Communications) nötig für: Joint-Venture-Logos, Bildmarke allein, Logo auf mehrfarbigen Gründen oder Bildern. Bei Lineart auf Bildern ist das Manual uneinheitlich, im Zweifel anfragen. Auf Beschilderung kein gestürztes oder vertikales Logo.',
       }),
-      abschnitt('', mehr('Logodateien im Markenordner', tabelle(null, LOGODATEIEN.map(([d, t]) => [t, kopie(LOGOORDNER + d.split(' / ')[0]!, 'Pfad', { anzeige: d })]), { html: true })), { id: 'logodateien' }),
+      exp ? '' : abschnitt('', mehr('Logodateien im Markenordner', tabelle(null, LOGODATEIEN.map(([d, t]) => [t, kopie(LOGOORDNER + d.split(' / ')[0]!, 'Pfad', { anzeige: d })]), { html: true })), { id: 'logodateien' }),
     );
   },
   mount(el) {

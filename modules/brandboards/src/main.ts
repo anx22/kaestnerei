@@ -11,6 +11,10 @@ import './app.css';
 
 if (window.parent !== window) document.documentElement.classList.add('embedded');
 const k = await connect();
+// Pfadwechsel aus der Hülle schon jetzt annehmen; bis die Ansicht steht, gilt der letzte.
+let bereit = false;
+let wartend: string | null = null;
+k.onPath((p) => { if (bereit) { gemeldet = p; melde(zeige(p)); } else wartend = p; });
 
 /** Mikes Einstellungen. Board-Inhalte liegen im Code, nicht im Speicher. */
 type Prefs = { favoriten: string[]; zuletzt: string[]; format: Record<string, string> };
@@ -31,7 +35,7 @@ const root = document.getElementById('app')!;
 let gemeldet = k.path || '/';
 const melde = (pfad: string) => { if (pfad !== gemeldet) { gemeldet = pfad; k.setPath(pfad); } };
 
-type Offen = { slug: string; setze: ReturnType<typeof mountAnsicht>['setze']; ende(): void };
+type Offen = { slug: string } & ReturnType<typeof mountAnsicht>;
 let offen: Offen | null = null;
 let startEnde: (() => void) | null = null;
 
@@ -58,15 +62,16 @@ const aktionen = (b: Board) => '<div class="aktionen"><button type="button" clas
 function zeigeBoard(b: Board, pfad: string) {
   const ort = lesePfad(pfad);
   const zustand = { ...ort.zustand, reiter: b.reiter.some((r) => r.id === ort.zustand.reiter) ? ort.zustand.reiter : b.reiter[0]!.id };
-  const voll = schreibePfad(b.slug, zustand, ort.format && ort.format !== b.formate[0] ? ort.format : undefined);
-  if (offen?.slug === b.slug) { offen.setze(zustand, ort.format); return voll; }
+  const fmt = ort.format && b.formate.includes(ort.format) ? ort.format : undefined;
+  const pfadMit = (f: string) => schreibePfad(b.slug, zustand, f === b.formate[0] ? undefined : f);
+  if (offen?.slug === b.slug) { offen.setze(zustand, fmt); return pfadMit(offen.format()); }
   const el = leeren();
   prefs.zuletzt = [b.slug, ...prefs.zuletzt.filter((x) => x !== b.slug)].slice(0, 8);
   speichere();
   const a = mountAnsicht(el, b, {
     export: false,
     zustand,
-    format: ort.format ?? prefs.format[b.slug] ?? b.formate[0]!,
+    format: fmt ?? prefs.format[b.slug] ?? b.formate[0]!,
     aktionen: aktionen(b),
     onZustand: (z, f) => melde(schreibePfad(b.slug, z, f === b.formate[0] ? undefined : f)),
     onFormat: (f) => { prefs.format[b.slug] = f; speichere(); },
@@ -79,8 +84,8 @@ function zeigeBoard(b: Board, pfad: string) {
       }
     },
   });
-  offen = { slug: b.slug, setze: a.setze, ende: a.ende };
-  return voll;
+  offen = { slug: b.slug, ...a };
+  return pfadMit(a.format());
 }
 
 /** Zeigt Board oder Startansicht und gibt die vollständige Adresse zurück. */
@@ -98,6 +103,6 @@ function geheZu(pfad: string) {
   scrollTo(0, 0);
 }
 
-// Wechsel aus der Hülle, etwa ein Suchtreffer. Eine unvollständige Adresse wird zur vollständigen ergänzt.
-k.onPath((p) => { gemeldet = p; melde(zeige(p)); });
-melde(zeige(k.path || '/'));
+// Erste Ansicht; eine unvollständige Adresse wird zur vollständigen ergänzt.
+melde(zeige(wartend ?? (k.path || '/')));
+bereit = true;

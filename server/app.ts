@@ -85,7 +85,7 @@ export function createApp(deps: AppDeps, distDir = join(process.cwd(), 'dist')) 
   api.route('/', mediaRoutes(deps));
   api.route('/', startRoutes(deps));
   api.route('/', moduleTokenRoutes(deps));
-  api.route('/', modulsucheRoutes(modulesDir));
+  api.route('/', modulsucheRoutes(`${distDir}/modulsuche`));
   api.all('*', (c) => c.json({ error: 'Unbekannte Route' }, 404));
   shell.route('/api', api);
   shell.get('*', async (c) => {

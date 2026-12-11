@@ -8,12 +8,12 @@ const anteil = '<div class="rm-ratio"><div style="flex:60;background:#fff;border
 export const farben: Reiter = {
   id: 'farben',
   titel: 'Farben',
-  html: ({ board, format }) => formatumschalter(board.formate, format) + raster(
+  html: ({ board, format, export: exp }) => formatumschalter(board.formate, format) + raster(
     abschnitt('Primärfarben und Wortmarke', farbstreifen(PRIMAER, format, 'gross', 4), { untertitel: 'Logofarben, nie verändern', id: 'primaer' }),
     abschnitt('Sekundärfarben', farbstreifen(SEKUNDAER, format, 'klein', 5), { untertitel: 'für Akzente, etwa in Tabellen oder Grafiken', id: 'sekundaer' }),
     abschnitt('Abtönungen', farbstreifen(ABTOENUNGEN, format, 'klein', 5), {
       breite: 'zwei-drittel', id: 'abtoenungen',
-      hinweis: '10–70 %: Bildschirmwerte aus den Feldern der Farbtafel Farben_RH gemessen, nicht im Manual. 90 % wie RM Wortmarke. Das Graustufenlogo nutzt 30, 70 und 90 %.',
+      hinweis: exp ? 'Das Graustufenlogo nutzt 30, 70 und 90 %.' : '10–70 %: Bildschirmwerte aus den Feldern der Farbtafel Farben_RH gemessen, nicht im Manual. 90 % wie RM Wortmarke. Das Graustufenlogo nutzt 30, 70 und 90 %.',
     }),
     abschnitt('Farbanteil am Messestand', anteil, {
       breite: 'drittel', id: 'messeanteil',

@@ -2,10 +2,10 @@
  * Bau-Schritt nach `vite build`: schreibt den Suchindex für die Hülle und baut je Board
  * einen Viewer für den HTML-Export. Beides liest die Ordner unter `boards/`.
  *
- *   dist/modules/brandboards/suchindex.json
+ *   dist/modulsuche/brandboards.json   (nicht öffentlich, liest nur der Server)
  *   dist/modules/brandboards/viewer/<board>/viewer.js, viewer.css
  */
-import { readdirSync, existsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'vite';
@@ -33,7 +33,9 @@ const index = boards.flatMap((b) => [
     pfad: fundPfad(b.slug, f),
   })),
 ]);
-writeFileSync(join(ziel, 'suchindex.json'), JSON.stringify(index));
+// Außerhalb von dist/modules, weil der Modul-Ursprung ohne Anmeldung ausliefert.
+mkdirSync(join(hier, '../../dist/modulsuche'), { recursive: true });
+writeFileSync(join(hier, '../../dist/modulsuche/brandboards.json'), JSON.stringify(index));
 
 // Ein Viewer je Board, damit der Export nur dieses Board enthält. Schriften als data-URL, damit die Datei offline vollständig ist.
 for (const o of ordner) {

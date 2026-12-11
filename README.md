@@ -50,8 +50,9 @@ Optional:
 - **Unterpfade.** Die Hülle reicht alles nach `/werkzeug/<id>` als `k.path` ins Modul.
   Das Modul meldet Wechsel mit `k.setPath()`, die Hülle ersetzt dann die Adresse ohne
   neuen Verlaufseintrag; Wechsel aus der Hülle kommen über `k.onPath()`.
-- **Suche.** Mit `search: true` im Steckbrief legt das Modul beim Bau `suchindex.json`
-  (Form `ModulFund[]`, siehe `shared/types.ts`) neben seine `index.html`. Die Suche der
+- **Suche.** Mit `search: true` im Steckbrief schreibt das Modul beim Bau
+  `dist/modulsuche/<id>.json` (Form `ModulFund[]`, siehe `shared/types.ts`). Der Ordner
+  liegt außerhalb von `dist/modules`, weil der Modul-Ursprung ohne Anmeldung ausliefert. Die Suche der
   Hülle zeigt Treffer daraus und springt über den Pfad ins Modul.
 
 ## Lokal

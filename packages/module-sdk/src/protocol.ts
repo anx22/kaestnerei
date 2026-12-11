@@ -22,7 +22,10 @@ export type ShellMessage =
 
 /** Unterpfad eines Moduls: beginnt mit `/`, höchstens 500 Zeichen, ohne Ursprung. */
 export function isModulePath(p: unknown): p is string {
-  return typeof p === 'string' && p.length <= 500 && /^\/(?!\/)/.test(p) && !/[\s\\]/.test(p);
+  if (typeof p !== 'string' || p.length > 500 || !/^\/(?!\/)/.test(p) || /[\s\\#]/.test(p)) return false;
+  // Keine Punkt-Segmente, auch nicht kodiert: der Pfad bleibt unter /werkzeug/<id>.
+  const weg = p.split('?')[0]!.replace(/%2e/gi, '.');
+  return !weg.split('/').some((s) => s === '.' || s === '..');
 }
 
 export function isModuleMessage(d: unknown): d is ModuleMessage {
