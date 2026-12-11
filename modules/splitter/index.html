@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Einkünfte-Splitter</title>
+</head>
+<body>
+<div class="page">
+  <h1 class="standalone">Einkünfte-Splitter</h1>
+  <div class="grid">
+    <section class="main" aria-label="Rechnung und Aufteilung">
+      <div class="entry">
+        <div class="field amount-field">
+          <label for="brutto" id="brutto-label">Rechnungsbetrag brutto</label>
+          <div class="amount-row">
+            <input class="amount" id="brutto" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="brutto-error">
+            <span class="amount-unit" aria-hidden="true">€</span>
+          </div>
+        </div>
+        <fieldset class="field">
+          <legend>MwSt.</legend>
+          <div class="seg">
+            <label><input type="radio" name="vat" value="19"><span>19 %</span></label>
+            <label><input type="radio" name="vat" value="7"><span>7 %</span></label>
+            <label><input type="radio" name="vat" value="0"><span>keine</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="adds" id="adds"></div>
+      <div class="entry-foot">
+        <button type="button" class="link" id="add-btn">+ Weitere Rechnung addieren</button>
+        <span class="sample" id="sample" hidden>Beispielwerte</span>
+      </div>
+      <p class="error" id="brutto-error" hidden>Bitte einen Betrag in Euro eintragen, etwa 2380,00.</p>
+      <p class="notice" id="notice" role="status" hidden></p>
+      <ol class="parts" id="stack" aria-label="Aufteilung, Zeile antippen zum Kopieren"></ol>
+      <p class="totals" id="totals"></p>
+      <p class="sr" id="live" aria-live="polite"></p>
+    </section>
+
+    <details class="assume" id="assume">
+      <summary>
+        <span class="a-title">Annahmen 2026</span>
+        <span class="sum-line" id="sumline"></span>
+        <span class="a-act" aria-hidden="true"><span class="a-open">Anpassen</span><span class="a-close">Schließen</span></span>
+      </summary>
+      <div class="assume-body">
+        <div class="line">
+          <span class="lbl"><label for="zve">Zu versteuerndes Einkommen</label><span class="tipwrap" data-tip="zve"></span></span>
+          <span class="ctl"><input class="text-input" id="zve" type="text" inputmode="decimal" autocomplete="off" aria-describedby="zve-hint"><span class="unit">€</span></span>
+          <p class="line-hint error" id="zve-hint" hidden></p>
+        </div>
+        <fieldset class="line">
+          <legend class="lbl">Veranlagung<span class="tipwrap" data-tip="mode"></span></legend>
+          <div class="seg sm">
+            <label><input type="radio" name="mode" value="single"><span>Einzeln</span></label>
+            <label><input type="radio" name="mode" value="joint"><span>Splitting</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="line">
+          <legend class="lbl">Kirchensteuer<span class="tipwrap" data-tip="church"></span></legend>
+          <div class="seg sm">
+            <label><input type="radio" name="church" value="0"><span>keine</span></label>
+            <label><input type="radio" name="church" value="8"><span>8 %</span></label>
+            <label><input type="radio" name="church" value="9"><span>9 %</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="line">
+          <legend class="lbl">Rücklage nach<span class="tipwrap" data-tip="basis"></span></legend>
+          <div class="seg sm">
+            <label><input type="radio" name="basis" value="marginal"><span>Grenzsatz</span></label>
+            <label><input type="radio" name="basis" value="average"><span>Schnitt</span></label>
+          </div>
+        </fieldset>
+        <div class="line">
+          <span class="lbl"><label for="ksk">KSK-Beitrag</label><span class="tipwrap" data-tip="ksk"></span></span>
+          <span class="ctl"><input class="text-input short" id="ksk" type="text" inputmode="decimal" autocomplete="off" aria-describedby="ksk-hint"><span class="unit">% netto</span></span>
+          <p class="line-hint error" id="ksk-hint" hidden></p>
+        </div>
+        <dl class="figures">
+          <dt class="lbl">Steuer im Jahr<span class="tipwrap" data-tip="annual"></span></dt><dd id="f-annual"></dd>
+          <dt class="lbl">Grenzsteuersatz<span class="tipwrap" data-tip="marg"></span></dt><dd id="f-marg"></dd>
+          <dt class="lbl">Durchschnittssatz<span class="tipwrap" data-tip="avg"></span></dt><dd id="f-avg"></dd>
+        </dl>
+        <p class="fine">Tarif 2026 nach § 32a EStG, Soli mit Milderungszone, Kirchensteuer vereinfacht vom Steuerbetrag. Schätzung, keine Steuerberatung.</p>
+      </div>
+    </details>
+  </div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

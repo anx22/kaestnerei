@@ -1,0 +1,15 @@
+{
+  "name": "@kaestnerei/modul-splitter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@kaestnerei/module-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "vite": "^8.4.2"
+  }
+}
