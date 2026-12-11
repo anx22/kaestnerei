@@ -67,10 +67,11 @@ export function connect(opts: { shellOrigin?: string; timeoutMs?: number } = {})
   if (embedded) {
     let last = 0;
     const ro = new ResizeObserver(() => {
-      const h = Math.ceil(document.documentElement.scrollHeight);
+      // Höhe des Inhalts, nicht des Fensters: scrollHeight wäre nie kleiner als das iframe.
+      const h = Math.ceil(document.body.getBoundingClientRect().height);
       if (h !== last) { last = h; post({ type: 'resize', height: h }); }
     });
-    ro.observe(document.documentElement);
+    ro.observe(document.body);
   }
 
   return new Promise((resolve) => {

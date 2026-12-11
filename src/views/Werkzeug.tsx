@@ -62,10 +62,11 @@ function ModuleFrame({ m }: { m: ModuleManifest }) {
   }, [origin, ownOrigin, m.id, navigate, toast]);
 
   return (
-    <div className="view" style={{ gap: 16 }}>
-      <div className="titlerow"><h1 className="mega disp">{m.name}</h1></div>
-      <div className="sh">
-        <span className="pill"><Icon name={m.icon} size={18} />Werkzeug</span>
+    <div className="view" style={{ gap: 12 }}>
+      {/* Im Werkzeug zählt das Werkzeug: kleine Kopfzeile statt Riesentitel. */}
+      <div className="modhead">
+        <Icon name={m.icon} size={22} />
+        <h1>{m.name}</h1>
         <span className="sec">{last ? `zuletzt geöffnet ${fmtRel(last)}` : 'zum ersten Mal geöffnet'}</span>
       </div>
       <div className={ready ? 'slot ready' : 'slot'}>

@@ -38,7 +38,7 @@ el.brutto.value = state.brutto; el.zve.value = state.zve; el.ksk.value = state.k
   if (r) r.checked = true;
 });
 
-if (window.matchMedia('(min-width: 960px)').matches) ($('assume') as HTMLDetailsElement).open = true;
+if (window.matchMedia('(min-width: 860px)').matches) ($('assume') as HTMLDetailsElement).open = true;
 
 const rules: Record<FieldId, { max: number; hint?: string; error?: string }> = {
   brutto: { max: 1e9 },
@@ -80,22 +80,17 @@ document.querySelectorAll<HTMLInputElement>('.seg-opts input').forEach((r) => {
 
 let lastSplit: Split | null = null;
 const PARTS = [
-  { key: 'free', name: 'Verfügbar', fill: 'fill-free' },
-  { key: 'tax', name: 'Steuerrücklage', fill: 'fill-tax' },
-  { key: 'ksk', name: 'KSK-Rücklage', fill: 'fill-ksk' },
-  { key: 'vat', name: 'MwSt.', fill: 'fill-vat' },
+  { key: 'free', name: 'Verfügbar' },
+  { key: 'tax', name: 'Steuerrücklage' },
+  { key: 'ksk', name: 'KSK-Rücklage' },
+  { key: 'vat', name: 'MwSt.' },
 ] as const;
-const MIN_ROW = 68, BASE_H = 420, MAX_H = 520;
-const ICON_COPY = '<svg class="i-copy" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="6.5" y="6.5" width="10" height="10" stroke="currentColor" stroke-width="1.75"/><path d="M13.5 3.5h-10v10" stroke="currentColor" stroke-width="1.75"/></svg>';
-const ICON_DONE = '<svg class="i-done" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="2"/></svg>';
-const WARN = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 18 16.5H2L10 2.5Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M10 8v4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="10" cy="14.25" r="1" fill="currentColor"/></svg>';
+const ICON_COPY = '<svg class="i-copy" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="6.5" y="6.5" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.75"/><path d="M13.5 3.5h-8a2 2 0 0 0-2 2v8" stroke="currentColor" stroke-width="1.75"/></svg>';
+const ICON_DONE = '<svg class="i-done" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const WARN = '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 18 16.5H2L10 2.5Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M10 8v4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="10" cy="14.25" r="1" fill="currentColor"/></svg>';
 
 function extraValue(str: string) { const v = parseNum(str); return v === null || Number.isNaN(v) || v < 0 || v > 1e9 ? 0 : v; }
 function extraInvalid(str: string) { const v = parseNum(str); return v !== null && (Number.isNaN(v) || v < 0 || v > 1e9); }
-
-function sumRow(name: string, note: string, value: number, isTotal: boolean) {
-  return `<li class="sum${isTotal ? ' total' : ''}"><span class="sum-txt"><span class="amt">${eur(value)}</span><span class="lbl"><b>${name}</b>${note ? ` · ${note}` : ''}</span></span></li>`;
-}
 
 function render() {
   $('sample').hidden = state.touched;
@@ -110,16 +105,16 @@ function render() {
   const marg = zve > 0 ? marginalRate(zve, joint, church) : 0;
   const rate = state.basis === 'marginal' ? marg : avg;
 
-  $('sumline').textContent = `${eurInt(zve)} · ${joint ? 'Splitting' : 'einzeln'} · KSK ${pct(kskRate, 1).replace(',0', '')}`;
+  $('sumline').textContent = `${eurInt(zve)} · ${joint ? 'Splitting' : 'einzeln'} · ${state.basis === 'marginal' ? 'Grenzsatz' : 'Schnitt'} ${pct(rate, 1)} · KSK ${pct(kskRate, 1).replace(',0', '')}`;
   $('figures').innerHTML = `<dt>Steuer im Jahr</dt><dd>${eurInt(annual)}</dd><dt>Grenzsteuersatz</dt><dd>${pct(marg, 1)}</dd><dt>Durchschnittssatz</dt><dd>${pct(avg, 1)}</dd>`;
 
   const amounts = [validity('brutto') === 'ok' ? parseNum(el.brutto.value)! : 0, ...state.extras.map(extraValue)];
   const count = amounts.filter((a) => a > 0).length;
   const brutto = amounts.reduce((a, b) => a + b, 0);
-  const stack = $('stack'), notice = $('notice');
+  const stack = $('stack'), notice = $('notice'), bar = $('bar'), totals = $('totals');
 
   if (!brutto) {
-    lastSplit = null; notice.hidden = true;
+    lastSplit = null; notice.hidden = true; bar.hidden = true; totals.hidden = true;
     stack.innerHTML = '<li class="empty">Betrag eintragen, dann erscheint hier die Aufteilung.</li>';
     return;
   }
@@ -133,24 +128,19 @@ function render() {
   } else notice.hidden = true;
 
   const parts = PARTS.filter((p) => s[p.key] > 0.004);
-  const total = parts.reduce((a, p) => a + s[p.key], 0);
-  const minShare = Math.min(...parts.map((p) => s[p.key] / total));
-  const H = Math.min(Math.max(BASE_H, MIN_ROW / minShare), MAX_H);
-  const showNetto = vatRate > 0 && s.free >= 0;
-  const nettoRow = sumRow('Netto', '', s.netto, false);
-  const bruttoRow = sumRow('Brutto', count > 1 ? `aus ${count} Rechnungen` : '', brutto, true);
-
+  bar.hidden = false;
+  bar.innerHTML = parts.map((p) => `<span class="c-${p.key}" style="flex-grow:${Math.max(s[p.key], 0)}"></span>`).join('');
   stack.innerHTML = parts.map((p) => {
     const v = s[p.key];
-    const before = p.key === 'vat' && showNetto ? nettoRow : '';
-    const h = Math.max(MIN_ROW, Math.round((v / total) * H));
-    const what = p.name + (ctx[p.key] ? ` · ${ctx[p.key]}` : '');
     const label = `${p.name}${ctx[p.key] ? `, ${ctx[p.key]}` : ''}, ${plain(v)} Euro, kopieren`;
-    return `${before}<li class="li-${p.key}" data-key="${p.key}"><button type="button" class="part" style="height:${h}px" aria-label="${esc(label)}">`
-      + `<span class="fill ${p.fill}" aria-hidden="true"></span>`
-      + `<span class="txt"><span class="val"><span class="amt">${eur(v)}</span>${ctx[p.key] ? `<span class="rate">${ctx[p.key]}</span>` : ''}</span><span class="what" title="${esc(what)}"><b>${p.name}</b></span></span>`
+    return `<li class="li-${p.key}" data-key="${p.key}"><button type="button" class="part" aria-label="${esc(label)}">`
+      + `<span class="dot c-${p.key}" aria-hidden="true"></span>`
+      + `<span class="what"><b>${p.name}</b>${ctx[p.key] ? `<span class="rate">${ctx[p.key]}</span>` : ''}</span>`
+      + `<span class="amt">${eur(v)}</span>`
       + `<span class="ic" aria-hidden="true">${ICON_COPY}${ICON_DONE}</span></button></li>`;
-  }).join('') + bruttoRow;
+  }).join('');
+  totals.hidden = false;
+  totals.innerHTML = `<span>Netto <b>${eur(s.netto)}</b></span><span>Brutto <b>${eur(brutto)}</b>${count > 1 ? ` aus ${count} Rechnungen` : ''}</span>`;
 }
 
 function updateAmountError() {
@@ -165,7 +155,7 @@ function renderAdds(focusIndex?: number) {
     return `<div class="add-line"><span class="plus" aria-hidden="true">+</span>`
       + `<input class="text-input extra-in" id="extra-${i}" data-i="${i}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Rechnung ${n} brutto" aria-describedby="brutto-error" value="${esc(v)}">`
       + `<span class="unit" aria-hidden="true">€</span>`
-      + `<button type="button" class="rm" data-i="${i}" aria-label="Rechnung ${n} entfernen" title="Entfernen"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2"/></svg></button></div>`;
+      + `<button type="button" class="rm" data-i="${i}" aria-label="Rechnung ${n} entfernen" title="Entfernen"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>`;
   }).join('');
   if (focusIndex !== undefined) { const t = document.getElementById(`extra-${focusIndex}`); (t ?? $('add-btn')).focus(); }
 }
