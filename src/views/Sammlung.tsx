@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { hostOf, normUrl, type Item, type SammlungKurz } from '../../shared/types.ts';
 import { api, mediaUrl } from '../api.ts';
@@ -20,10 +20,11 @@ export function Sammlung({ id }: { id: string }) {
 }
 
 function SammlungView({ s }: { s: SammlungKurz }) {
-  const { touch, toast, bumpCount, removeSammlung } = useStore();
+  const { touch, toast, bumpCount, removeSammlung, once } = useStore();
   const [, navigate] = useLocation();
   const search = useSearch();
   const [list, setList] = useState<Item[] | null>(cache.get(s.id) ?? null);
+  const [fresh, setFresh] = useState(false);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [dialog, setDialog] = useState<null | { kind: 'note' | 'link'; item?: Item } | 'edit' | 'delete'>(null);
   const [lb, setLb] = useState<string | null>(null);
@@ -38,23 +39,25 @@ function SammlungView({ s }: { s: SammlungKurz }) {
   useEffect(() => {
     touch('coll', s.id);
     let alive = true;
-    api<Item[]>(`/sammlungen/${s.id}/items`).then((rows) => { if (!alive) return; cache.set(s.id, rows); setList(rows); })
+    api<Item[]>(`/sammlungen/${s.id}/items`).then((rows) => { if (!alive) return; cache.set(s.id, rows); setList(rows); setFresh(true); })
       .catch((e) => alive && setLoadErr((e as Error).message));
     return () => { alive = false; };
   }, [s.id, touch]);
 
-  // Direktlink aus der Suche: ?item=<id> öffnet den Eintrag.
+  // Direktlink aus der Suche: ?item=<id> öffnet den Eintrag. Gewartet wird auf den
+  // frischen Stand, damit auch gerade erst angelegte Einträge gefunden werden.
   useEffect(() => {
     const want = new URLSearchParams(search).get('item');
     if (!want || !list) return;
+    if (!fresh && !list.some((x) => x.id === want)) return;
     const it = list.find((x) => x.id === want);
     if (it?.kind === 'link' && it.url) { setLb(null); document.getElementById(`it-${it.id}`)?.focus(); }
     else if (it) setLb(it.id);
     navigate(`/sammlung/${s.id}`, { replace: true });
-  }, [search, list, navigate, s.id]);
+  }, [search, list, fresh, navigate, s.id]);
 
   const addFiles = useCallback(async (files: File[]) => {
-    const imgs = files.filter((f) => f.type.startsWith('image/') || /\.(heic|heif|avif)$/i.test(f.name));
+    const imgs = files.filter((f) => f.type.startsWith('image/') || /\.avif$/i.test(f.name));
     const skipped = files.length - imgs.length;
     const tooBig = imgs.filter((f) => f.size > MAX_MB * 1024 * 1024);
     const ok = imgs.filter((f) => f.size <= MAX_MB * 1024 * 1024);
@@ -102,7 +105,7 @@ function SammlungView({ s }: { s: SammlungKurz }) {
     };
   }, [addFiles]);
 
-  const removeItem = useCallback(async (it: Item) => {
+  const removeItem = useCallback((it: Item) => once(it.id, async () => {
     try {
       await api(`/items/${it.id}`, { method: 'DELETE' });
       let index = 0;
@@ -110,11 +113,11 @@ function SammlungView({ s }: { s: SammlungKurz }) {
       bumpCount(s.id, -1);
       toast(`${it.kind === 'image' ? 'Bild' : it.kind === 'note' ? 'Notiz' : 'Link'} gelöscht.`, async () => {
         await api(`/items/${it.id}/restore`, { method: 'POST' });
-        update((l) => { const n = [...l]; n.splice(Math.max(0, index), 0, it); return n; });
+        update((l) => { const n = l.filter((x) => x.id !== it.id); n.splice(Math.max(0, index), 0, it); return n; });
         bumpCount(s.id, 1);
       });
     } catch (e) { toast((e as Error).message); }
-  }, [s.id, update, bumpCount, toast]);
+  }), [s.id, update, bumpCount, toast, once]);
 
   const viewable = useMemo(() => (list ?? []).filter((x) => x.kind !== 'link'), [list]);
   const n = list?.length ?? s.count;
@@ -132,7 +135,7 @@ function SammlungView({ s }: { s: SammlungKurz }) {
           <button className="ib" type="button" aria-label="Sammlung löschen" title="Sammlung löschen" onClick={() => setDialog('delete')}><Icon name="trash-2" size={18} /></button>
         </div>
       </div>
-      <input ref={fileInput} type="file" accept="image/*,.heic,.heif" multiple hidden onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+      <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/tiff" multiple hidden onChange={(e) => { void addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
       {upload ? (
         <div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="sec">Lade {upload.done + 1 > upload.total ? upload.total : upload.done + 1} von {upload.total} hoch …</span>
@@ -140,15 +143,14 @@ function SammlungView({ s }: { s: SammlungKurz }) {
         </div>
       ) : null}
       {loadErr ? <div className="empty"><h2>Nicht geladen</h2><p className="sec">{loadErr}</p></div>
-        : !list ? <div className="masonry">{[4, 3, 5, 3].map((h, i) => <div key={i} className="item" style={{ aspectRatio: `4 / ${h}`, background: '#fff' }} />)}</div>
+        : !list ? <Masonry items={[4, 3, 5, 3, 4, 5, 3, 4]} height={(h) => h / 4} render={(h, i) => <div key={i} className="item" style={{ aspectRatio: `4 / ${h}`, background: '#fff' }} />} />
         : list.length === 0 ? (
           <div className="empty">
             <h2>Noch leer</h2>
             <p className="sec">Bilder auf diese Seite ziehen, mit Strg+V einfügen oder über die Knöpfe oben hinzufügen.</p>
           </div>
         ) : (
-          <div className="masonry">
-            {list.map((it, i) => (
+          <Masonry items={list} height={estimate} render={(it, i) => (
               <div className="item-wrap" key={it.id}>
                 <ItemCard it={it} i={i} onOpen={() => setLb(it.id)} />
                 <div className="tools">
@@ -156,8 +158,7 @@ function SammlungView({ s }: { s: SammlungKurz }) {
                   <button type="button" aria-label={`${it.title || 'Eintrag'} löschen`} title="Löschen" onClick={() => void removeItem(it)}><Icon name="trash-2" size={18} /></button>
                 </div>
               </div>
-            ))}
-          </div>
+            )} />
         )}
       {drag ? <div className="drop"><div>Loslassen, um die Bilder zu „{s.name}“ hinzuzufügen</div></div> : null}
 
@@ -183,6 +184,42 @@ function SammlungView({ s }: { s: SammlungKurz }) {
         </div>
       </Dialog>
       <Lightbox items={viewable} openId={lb} onClose={() => setLb(null)} onNavigate={setLb} onDelete={(it) => { setLb(null); void removeItem(it); }} />
+    </div>
+  );
+}
+
+/** Geschätzte Höhe je Spaltenbreite, damit die Verteilung ohne Messen auskommt. */
+const estimate = (it: Item) => it.kind === 'image' ? (it.height ?? 3) / (it.width ?? 4) + (it.title ? 0.18 : 0) : it.kind === 'note' ? 0.75 : 0.45;
+
+/**
+ * Mauerwerk mit Lesereihenfolge in Zeilen: Jeder Eintrag kommt in die gerade
+ * kürzeste Spalte. Neue Einträge erscheinen dadurch oben links, und „weiter“ in
+ * der Ansicht geht nach rechts statt nach unten.
+ */
+function Masonry<T>({ items, height, render }: { items: T[]; height(it: T): number; render(it: T, i: number): ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [cols, setCols] = useState(4);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = (w: number) => setCols(w < 600 ? 2 : Math.max(2, Math.min(5, Math.floor((w + 12) / 232))));
+    fit(el.clientWidth);
+    const ro = new ResizeObserver(([e]) => e && fit(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const columns = useMemo(() => {
+    const c = Array.from({ length: cols }, () => ({ h: 0, nodes: [] as ReactNode[] }));
+    items.forEach((it, i) => {
+      const target = c.reduce((a, b) => (b.h < a.h - 0.01 ? b : a));
+      target.nodes.push(render(it, i));
+      target.h += height(it);
+    });
+    return c;
+  }, [items, cols, height, render]);
+  return (
+    <div ref={ref} className="masonry" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      {columns.map((c, i) => <div key={i} className="mcol">{c.nodes}</div>)}
     </div>
   );
 }

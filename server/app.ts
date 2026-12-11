@@ -1,5 +1,6 @@
 import { join } from 'node:path';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { compress } from 'hono/compress';
 import { findModule } from '../modules.config.ts';
 import { authRoutes, requireSession } from './auth.ts';
@@ -9,6 +10,7 @@ import { dataRoutes } from './routes/data.ts';
 import { mediaRoutes } from './routes/media.ts';
 import { startRoutes } from './routes/start.ts';
 import { serveFile } from './static.ts';
+import { MAX_UPLOAD_BYTES } from './storage.ts';
 
 /**
  * Ein Prozess, zwei Ursprünge. Der Host-Header entscheidet, ob eine Anfrage an die
@@ -30,7 +32,7 @@ export function createApp(deps: AppDeps, distDir = join(process.cwd(), 'dist')) 
   ].join('; ');
   const moduleCsp = [
     "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
-    "font-src 'self'", "connect-src 'self'", `frame-ancestors ${new URL(env.APP_ORIGIN).origin}`, "base-uri 'none'", "object-src 'none'",
+    "font-src 'self'", "connect-src 'self'", `frame-ancestors ${new URL(env.APP_ORIGIN).origin}`, "base-uri 'none'", "form-action 'none'", "object-src 'none'",
   ].join('; ');
   const common = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' };
   const hsts: Record<string, string> = env.APP_ORIGIN.startsWith('https:') ? { 'Strict-Transport-Security': 'max-age=31536000' } : {};
@@ -61,6 +63,20 @@ export function createApp(deps: AppDeps, distDir = join(process.cwd(), 'dist')) 
     for (const [k, v] of Object.entries({ ...common, ...hsts })) c.header(k, v);
   });
   const api = new Hono();
+  const appOrigin = new URL(env.APP_ORIGIN).origin;
+  // Schreibende Anfragen nur von der Hülle selbst. Das Lax-Cookie reist auch von
+  // Nachbar-Subdomains mit; Origin und Sec-Fetch-Site trennen das sauber.
+  api.use('*', async (c, next) => {
+    if (c.req.method === 'GET' || c.req.method === 'HEAD') return next();
+    const site = c.req.header('sec-fetch-site');
+    const from = c.req.header('origin');
+    if ((site && site !== 'same-origin') || (!site && from !== appOrigin)) return c.json({ error: 'Anfrage von fremder Seite abgelehnt.' }, 403);
+    return next();
+  });
+  const tooBig = (c: Context) => c.json({ error: 'Die Anfrage ist zu groß.' }, 413);
+  const uploadLimit = bodyLimit({ maxSize: MAX_UPLOAD_BYTES + 64 * 1024, onError: tooBig });
+  const jsonLimit = bodyLimit({ maxSize: 256 * 1024, onError: tooBig });
+  api.use('*', (c, next) => (c.req.header('content-type')?.startsWith('multipart/') ? uploadLimit : jsonLimit)(c, next));
   api.route('/auth', authRoutes(deps));
   api.use('*', requireSession(deps));
   api.use('*', async (c, next) => { await next(); if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store'); });

@@ -3,7 +3,7 @@ export type Termin = { start: string; end?: string; allDay: boolean; title: stri
 
 function unfold(ics: string) { return ics.replace(/\r?\n[ \t]/g, ''); }
 
-/** Wandelt DTSTART-Werte in ISO-Zeitstempel. TZID-Angaben werden als Ortszeit Europe/Berlin gelesen. */
+/** Wandelt DTSTART-Werte in ISO-Zeitstempel. Ortszeiten gelten in ihrer TZID, ohne Angabe in Europe/Berlin. */
 export function parseIcsDate(prop: string, value: string): { iso: string; allDay: boolean } | undefined {
   if (/VALUE=DATE(?!-)/.test(prop) || /^\d{8}$/.test(value)) {
     const m = value.match(/^(\d{4})(\d{2})(\d{2})/);
@@ -13,12 +13,18 @@ export function parseIcsDate(prop: string, value: string): { iso: string; allDay
   if (!m) return undefined;
   const [, y, mo, d, h, mi, s, z] = m;
   if (z) return { iso: new Date(Date.UTC(+y!, +mo! - 1, +d!, +h!, +mi!, +s!)).toISOString(), allDay: false };
-  return { iso: berlinToUtc(+y!, +mo!, +d!, +h!, +mi!, +s!).toISOString(), allDay: false };
+  return { iso: zoneToUtc(zoneOf(prop), +y!, +mo!, +d!, +h!, +mi!, +s!).toISOString(), allDay: false };
 }
 
-function berlinToUtc(y: number, mo: number, d: number, h: number, mi: number, s: number) {
+function zoneOf(prop: string) {
+  const tz = prop.match(/TZID=("?)([^;:"]+)\1/)?.[2];
+  if (!tz) return 'Europe/Berlin';
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return tz; } catch { return 'Europe/Berlin'; }
+}
+
+function zoneToUtc(timeZone: string, y: number, mo: number, d: number, h: number, mi: number, s: number) {
   const guess = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
-  const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Berlin', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const fmt = new Intl.DateTimeFormat('en-US', { timeZone, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const parts = Object.fromEntries(fmt.formatToParts(guess).map((p) => [p.type, p.value]));
   const asBerlin = Date.UTC(+parts.year!, +parts.month! - 1, +parts.day!, +parts.hour! % 24, +parts.minute!, +parts.second!);
   return new Date(guess.getTime() - (asBerlin - guess.getTime()));

@@ -25,6 +25,9 @@ function ModuleFrame({ m }: { m: ModuleManifest }) {
 
   const src = /^https?:\/\//.test(m.src) ? m.src : moduleOrigin ? `${moduleOrigin}${m.src}` : '';
   const origin = src ? new URL(src).origin : '';
+  // Speicher-Token gibt es nur für Module auf dem eigenen Modul-Ursprung.
+  const ownOrigin = Boolean(moduleOrigin) && origin === moduleOrigin;
+  const readyRef = useRef(false);
 
   useEffect(() => { touch('tool', m.id); }, [m.id, touch]);
 
@@ -36,9 +39,13 @@ function ModuleFrame({ m }: { m: ModuleManifest }) {
       if (e.origin !== origin || e.source !== frame.current?.contentWindow || !isModuleMessage(e.data)) return;
       const d = e.data;
       if (d.type === 'ready') {
+        readyRef.current = true;
         setReady(true);
+        setFailed(false);
+        if (!ownOrigin) return;
         try { const t = await issue(); send({ type: 'init', module: m.id, ...t, apiBase: `${origin}/api/${m.id}` }); } catch (err) { toast((err as Error).message); }
       } else if (d.type === 'token-request') {
+        if (!ownOrigin) return;
         try { send({ type: 'token', ...(await issue()) }); } catch { /* Modul fällt auf lokalen Speicher zurück */ }
       } else if (d.type === 'resize') {
         if (Number.isFinite(d.height)) setHeight(Math.max(240, Math.min(d.height, 20000)));
@@ -49,9 +56,10 @@ function ModuleFrame({ m }: { m: ModuleManifest }) {
       }
     };
     window.addEventListener('message', onMsg);
-    const t = setTimeout(() => setFailed((f) => f || !frame.current), 10000);
+    // Meldet sich das Modul nicht binnen zehn Sekunden, wird das gesagt statt endlos geladen.
+    const t = setTimeout(() => { if (!readyRef.current) setFailed(true); }, 10000);
     return () => { window.removeEventListener('message', onMsg); clearTimeout(t); };
-  }, [origin, m.id, navigate, toast]);
+  }, [origin, ownOrigin, m.id, navigate, toast]);
 
   return (
     <div className="view" style={{ gap: 16 }}>
@@ -61,14 +69,13 @@ function ModuleFrame({ m }: { m: ModuleManifest }) {
         <span className="sec">{last ? `zuletzt geöffnet ${fmtRel(last)}` : 'zum ersten Mal geöffnet'}</span>
       </div>
       <div className={ready ? 'slot ready' : 'slot'}>
-        <div className="loading">{failed ? 'Das Modul antwortet nicht.' : 'Modul wird geladen …'}</div>
+        <div className={failed ? "loading failed" : "loading"} role="status">{failed ? <>Das Modul antwortet nicht. <button type="button" className="linkbtn" onClick={() => location.reload()}>Neu laden</button></> : 'Modul wird geladen …'}</div>
         {src ? (
           <iframe
             ref={frame} title={m.name} src={src}
             sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups allow-popups-to-escape-sandbox"
             allow="clipboard-write" referrerPolicy="no-referrer"
             style={height ? { height } : undefined}
-            onLoad={() => setTimeout(() => setReady(true), 1500)}
           />
         ) : null}
       </div>

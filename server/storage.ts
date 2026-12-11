@@ -13,7 +13,7 @@ import sharp from 'sharp';
  */
 export type Variant = 'orig' | 'view' | 'thumb';
 export const MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
-const ACCEPTED = new Set(['jpeg', 'png', 'webp', 'gif', 'avif', 'heif', 'tiff']);
+const ACCEPTED = new Set(['jpeg', 'png', 'webp', 'gif', 'heif', 'tiff']);
 
 export type StoredImage = { key: string; width: number; height: number; tint: string };
 
@@ -36,14 +36,19 @@ export class Storage {
   async putImage(input: Buffer): Promise<StoredImage> {
     const img = sharp(input, { failOn: 'error', limitInputPixels: 120_000_000 });
     const meta = await img.metadata();
-    if (!meta.format || !ACCEPTED.has(meta.format)) throw new Error('Dieses Format wird nicht unterstützt. Erlaubt sind JPEG, PNG, WebP, GIF, AVIF, HEIC und TIFF.');
-    const ext = meta.format === 'jpeg' ? 'jpg' : meta.format === 'heif' ? 'heic' : meta.format;
+    // sharp bringt HEIF nur mit AV1 mit: AVIF geht, HEIC vom iPhone nicht.
+    if (!meta.format || !ACCEPTED.has(meta.format) || (meta.format === 'heif' && meta.compression !== 'av1')) {
+      throw new Error('Dieses Format wird nicht unterstützt. Erlaubt sind JPEG, PNG, WebP, GIF, AVIF und TIFF.');
+    }
+    const ext = meta.format === 'jpeg' ? 'jpg' : meta.format === 'heif' ? 'avif' : meta.format;
     const key = `${randomUUID()}.${ext}`;
-    const rotated = sharp(input).rotate();
-    const [view, thumb, stats] = await Promise.all([
-      rotated.clone().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true }),
-      rotated.clone().resize({ width: 640, withoutEnlargement: true }).webp({ quality: 74 }).toBuffer(),
-      rotated.clone().stats(),
+    // Das Original wird nur einmal dekodiert. Vorschau und Farbton entstehen aus der
+    // kleineren Ansicht; bei 48 MP spart das rund zwei Sekunden Rechenzeit.
+    const view = await img.rotate().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
+    const small = sharp(view.data);
+    const [thumb, stats] = await Promise.all([
+      small.clone().resize({ width: 640, withoutEnlargement: true }).webp({ quality: 74 }).toBuffer(),
+      small.clone().resize({ width: 64 }).stats(),
     ]);
     await Promise.all([
       writeFile(this.path(key, 'orig'), input),
@@ -71,5 +76,5 @@ export class Storage {
 export function mimeFor(key: string, variant: Variant) {
   if (variant !== 'orig') return 'image/webp';
   const ext = key.split('.').pop();
-  return ({ jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', heic: 'image/heic', tiff: 'image/tiff' } as Record<string, string>)[ext ?? ''] ?? 'application/octet-stream';
+  return ({ jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif', tiff: 'image/tiff' } as Record<string, string>)[ext ?? ''] ?? 'application/octet-stream';
 }

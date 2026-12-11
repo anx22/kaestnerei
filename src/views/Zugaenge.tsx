@@ -8,11 +8,18 @@ import { useStore } from '../store.tsx';
 const ALLE = 'Alle';
 
 export function Zugaenge() {
-  const { zugaenge, tags, togglePin, touch } = useStore();
-  const [tag, setTag] = useState(ALLE);
+  const { zugaenge, tags, togglePin, touch, ready } = useStore();
+  // Der Filter steht in der Adresse, damit er Neuladen und „Zurück“ übersteht.
+  const [tag, setTagState] = useState(() => new URLSearchParams(location.search).get('gruppe') ?? ALLE);
+  const setTag = (t: string) => {
+    setTagState(t);
+    const u = new URL(location.href);
+    if (t === ALLE) u.searchParams.delete('gruppe'); else u.searchParams.set('gruppe', t);
+    history.replaceState(history.state, '', u);
+  };
   const [edit, setEdit] = useState<Zugang | 'neu' | null>(null);
   const [bumped, setBumped] = useState<string | null>(null);
-  const current = tag !== ALLE && !tags.includes(tag) ? ALLE : tag;
+  const current = ready && tag !== ALLE && !tags.includes(tag) ? ALLE : tag;
 
   const groups = useMemo(() => (current === ALLE ? tags : [current]).map((t) => ({ t, list: zugaenge.filter((z) => z.tag === t) })), [tags, zugaenge, current]);
 
@@ -39,7 +46,7 @@ export function Zugaenge() {
     <div className="view">
       <div className="titlerow">
         <h1 className="mega disp">Zugänge</h1>
-        <span className="c num">{zugaenge.length} {zugaenge.length === 1 ? 'Link' : 'Links'} · Anmeldung über 1Password</span>
+        <span className="c num">{ready ? `${zugaenge.length} ${zugaenge.length === 1 ? 'Link' : 'Links'} · ` : ''}Anmeldung über 1Password</span>
         <div className="acts"><button className="btn p" type="button" onClick={() => setEdit('neu')}><Icon name="plus" size={18} />Zugang hinzufügen</button></div>
       </div>
       {zugaenge.length ? (
@@ -51,7 +58,9 @@ export function Zugaenge() {
           ))}
         </div>
       ) : null}
-      {!zugaenge.length ? (
+      {!ready ? (
+        <div className="zgrid" aria-busy="true">{Array.from({ length: 8 }, (_, i) => <div key={i} className="skel fav-skel" />)}</div>
+      ) : !zugaenge.length ? (
         <div className="empty">
           <h2>Noch keine Zugänge</h2>
           <p className="sec">Lege den ersten Link an. Die Anmeldung übernimmt 1Password.</p>

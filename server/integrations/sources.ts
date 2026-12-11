@@ -12,15 +12,20 @@ export type Source<T> = { ok: true; data: T } | { ok: false; reason: 'nicht-verb
 const fail = (reason: 'nicht-verbunden' | 'fehler', message: string) => ({ ok: false as const, reason, message });
 
 export function calendarSource(env: Env) {
+  let dav: { at: number; client: Awaited<ReturnType<typeof createDAVClient>>; cals: Awaited<ReturnType<Awaited<ReturnType<typeof createDAVClient>>['fetchCalendars']>> } | undefined;
   const load = cached(5 * 60_000, async (): Promise<Source<Termin[]>> => {
     if (!env.ICLOUD_CAL_USER || !env.ICLOUD_CAL_PASS) return fail('nicht-verbunden', 'iCloud-Kalender ist nicht verbunden.');
     try {
-      const client = await withTimeout(createDAVClient({
-        serverUrl: 'https://caldav.icloud.com', authMethod: 'Basic', defaultAccountType: 'caldav',
-        credentials: { username: env.ICLOUD_CAL_USER, password: env.ICLOUD_CAL_PASS },
-      }), 8000);
-      const cals = (await withTimeout(client.fetchCalendars(), 8000))
-        .filter((c) => !c.components || c.components.includes('VEVENT'));
+      // Kontoerkennung und Kalenderliste ändern sich selten: eine Stunde behalten.
+      if (!dav || Date.now() - dav.at > 3600_000) {
+        const client = await withTimeout(createDAVClient({
+          serverUrl: 'https://caldav.icloud.com', authMethod: 'Basic', defaultAccountType: 'caldav',
+          credentials: { username: env.ICLOUD_CAL_USER, password: env.ICLOUD_CAL_PASS },
+        }), 8000);
+        const cals = (await withTimeout(client.fetchCalendars(), 8000)).filter((c) => !c.components || c.components.includes('VEVENT'));
+        dav = { at: Date.now(), client, cals };
+      }
+      const { client, cals } = dav;
       const from = new Date(); from.setHours(0, 0, 0, 0);
       const to = new Date(from); to.setDate(to.getDate() + 8);
       const lists = await Promise.all(cals.map(async (cal) => {
@@ -30,9 +35,12 @@ export function calendarSource(env: Env) {
         const name = typeof cal.displayName === 'string' ? cal.displayName : 'iCloud';
         return objs.flatMap((o) => (o.data ? parseEvents(String(o.data), name) : []));
       }));
-      const all = lists.flat().filter((t) => t.start >= from.toISOString().slice(0, 10) || t.allDay).sort((a, b) => a.start.localeCompare(b.start));
+      // Auch laufende mehrtägige Termine (Urlaub, Messe) gehören dazu, nicht nur die, die heute beginnen.
+      const all = lists.flat().filter((t) => (t.end ?? t.start) >= (t.allDay ? from.toISOString().slice(0, 10) : from.toISOString()))
+        .sort((a, b) => a.start.localeCompare(b.start));
       return { ok: true, data: all };
     } catch (e) {
+      dav = undefined;
       return fail('fehler', `iCloud antwortet nicht: ${(e as Error).message}`);
     }
   });

@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { bodyLimit } from 'hono/body-limit';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { findModule, MODULE_ID, modules, type ModuleManifest } from '../modules.config.ts';
@@ -73,11 +74,10 @@ export function moduleApiRoutes({ env, sql }: AppDeps) {
     return c.json({ value: rows[0]?.value ?? null });
   });
 
-  app.put('/:id/kv/:key', async (c) => {
+  app.put('/:id/kv/:key', bodyLimit({ maxSize: 256_000, onError: (c) => c.json({ error: 'Zu groß' }, 413) }), async (c) => {
     const id = c.req.param('id'), k = key.safeParse(c.req.param('key'));
     if (!canStore(id) || !k.success) return c.json({ error: 'Nicht erlaubt' }, 403);
     const raw = await c.req.text();
-    if (raw.length > 256_000) return c.json({ error: 'Zu groß' }, 413);
     let value: unknown;
     try { value = JSON.parse(raw); } catch { return c.json({ error: 'Kein JSON' }, 400); }
     await sql.unsafe(`insert into ${table(id)} (key, value) values ($1, $2::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()`, [k.data, JSON.stringify(value)]);

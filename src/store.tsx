@@ -18,6 +18,8 @@ type Store = Bootstrap & {
   saveSammlung(input: { id?: string; name: string; icon: string }): Promise<SammlungKurz>;
   removeSammlung(s: SammlungKurz): Promise<void>;
   bumpCount(id: string, delta: number): void;
+  /** Führt `fn` je ID nur einmal gleichzeitig aus. */
+  once(id: string, fn: () => Promise<void>): Promise<void>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -50,7 +52,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback((text: string, undo?: Toast['undo']) => {
     const id = ++seq.current;
-    setToasts((t) => [...t.slice(-2), { id, text, undo }]);
+    // Höchstens drei Meldungen; eine mit „Rückgängig“ wird nicht von späteren verdrängt.
+    setToasts((t) => {
+      const next = [...t, { id, text, undo }];
+      while (next.length > 3) {
+        const i = next.findIndex((x) => !x.undo);
+        next.splice(i === -1 ? 0 : i, 1);
+      }
+      return next;
+    });
     setTimeout(() => dismiss(id), undo ? 7000 : 3500);
   }, [dismiss]);
 
@@ -78,14 +88,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return saved;
   }, []);
 
-  const removeZugang = useCallback(async (z: Zugang) => {
+  // Laufende Löschungen je ID: ein Doppelklick löst nur eine aus.
+  const busy = useRef(new Set<string>());
+  const once = useCallback(async (id: string, fn: () => Promise<void>) => {
+    if (busy.current.has(id)) return;
+    busy.current.add(id);
+    try { await fn(); } finally { busy.current.delete(id); }
+  }, []);
+
+  const removeZugang = useCallback((z: Zugang) => once(z.id, async () => {
     await api(`/zugaenge/${z.id}`, { method: 'DELETE' });
     setData((d) => { const zugaenge = d.zugaenge.filter((x) => x.id !== z.id); return { ...d, zugaenge, tags: withTags(zugaenge, d.tags) }; });
     toast(`„${z.name}“ gelöscht.`, async () => {
       await api(`/zugaenge/${z.id}/restore`, { method: 'POST' });
-      setData((d) => { const zugaenge = [...d.zugaenge, z].sort((a, b) => a.name.localeCompare(b.name, 'de')); return { ...d, zugaenge, tags: withTags(zugaenge, d.tags) }; });
+      setData((d) => { const zugaenge = [...d.zugaenge.filter((x) => x.id !== z.id), z].sort((a, b) => a.name.localeCompare(b.name, 'de')); return { ...d, zugaenge, tags: withTags(zugaenge, d.tags) }; });
     });
-  }, [toast]);
+  }), [toast, once]);
 
   const togglePin = useCallback(async (z: Zugang) => {
     const pinned = !z.pinned;
@@ -111,23 +129,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return result ?? { count: 0, ...saved };
   }, []);
 
-  const removeSammlung = useCallback(async (s: SammlungKurz) => {
+  const removeSammlung = useCallback((s: SammlungKurz) => once(s.id, async () => {
     await api(`/sammlungen/${s.id}`, { method: 'DELETE' });
     let index = 0;
     setData((d) => { index = d.sammlungen.findIndex((x) => x.id === s.id); return { ...d, sammlungen: d.sammlungen.filter((x) => x.id !== s.id) }; });
     toast(`Sammlung „${s.name}“ gelöscht.`, async () => {
       await api(`/sammlungen/${s.id}/restore`, { method: 'POST' });
-      setData((d) => { const list = [...d.sammlungen]; list.splice(Math.max(0, index), 0, s); return { ...d, sammlungen: list }; });
+      setData((d) => { const list = d.sammlungen.filter((x) => x.id !== s.id); list.splice(Math.max(0, index), 0, s); return { ...d, sammlungen: list }; });
     });
-  }, [toast]);
+  }), [toast, once]);
 
   const bumpCount = useCallback((id: string, delta: number) => {
     setData((d) => ({ ...d, sammlungen: d.sammlungen.map((s) => (s.id === id ? { ...s, count: Math.max(0, s.count + delta) } : s)) }));
   }, []);
 
   const value = useMemo<Store>(() => ({
-    ...data, ready, error, reload, toast, toasts, dismiss, touch, saveZugang, removeZugang, togglePin, saveSammlung, removeSammlung, bumpCount,
-  }), [data, ready, error, reload, toast, toasts, dismiss, touch, saveZugang, removeZugang, togglePin, saveSammlung, removeSammlung, bumpCount]);
+    ...data, ready, error, reload, toast, toasts, dismiss, touch, saveZugang, removeZugang, togglePin, saveSammlung, removeSammlung, bumpCount, once,
+  }), [data, ready, error, reload, toast, toasts, dismiss, touch, saveZugang, removeZugang, togglePin, saveSammlung, removeSammlung, bumpCount, once]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

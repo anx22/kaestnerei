@@ -20,15 +20,22 @@ drizzle/           Migrationen für das Schema `core`
 `MODULE_ORIGIN`. Der Server unterscheidet am Host-Header. Ein Modul läuft im iframe auf
 eigenem Ursprung und kommt weder an das Sitzungs-Cookie noch an das CSS der Hülle. Es
 bekommt von der Hülle ein Token für 15 Minuten, das nur für seine eigenen Routen unter
-`MODULE_ORIGIN/api/<id>/` gilt.
+`MODULE_ORIGIN/api/<id>/` gilt. Untereinander teilen sich die Module diesen einen
+Ursprung; ein Modul ist deshalb Code aus diesem Repo und nie fremder Code.
 
 **Daten.** Postgres mit Schema `core` für die Hülle und `m_<id>` je Modul. Bilder liegen
 auf dem Volume unter `DATA_DIR/media`, dreifach: Original, Ansicht (1600 px WebP),
 Vorschau (640 px WebP). Gelöschtes liegt einen Tag im Papierkorb, damit „Rückgängig“
 auch nach dem Schließen der Meldung über die Datenbank geht.
 
-**Anmeldung.** Nur Passkeys, für genau eine Person. Einen Passkey anlegen kann nur, wer
-den `SETUP_CODE` kennt.
+**Anmeldung.** Nur Passkeys mit Bestätigung am Gerät, für genau eine Person. Einen
+Passkey anlegen kann, wer angemeldet ist oder den `SETUP_CODE` kennt. Fehlversuche mit
+dem Code werden je IP gebremst. Schreibende Anfragen nimmt der Server nur von der Hülle
+selbst an (Origin und Sec-Fetch-Site).
+
+**Zeit.** Der Container läuft mit `TZ=Europe/Berlin`. Fristen rechnet der Browser selbst,
+Termine und Dienste liefert `/api/start` mit höchstens 2,5 s Wartezeit je Quelle und
+danach aus dem Zwischenspeicher.
 
 ## Neues Werkzeug
 

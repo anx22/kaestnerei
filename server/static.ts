@@ -17,10 +17,15 @@ const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmani
 export async function serveFile(c: Context, root: string, rel: string, headers: Record<string, string> = {}) {
   const file = normalize(join(root, rel));
   if (!file.startsWith(normalize(root) + sep) && file !== normalize(root)) return undefined;
+  let mtime: Date;
   try {
     const s = await stat(file);
     if (!s.isFile()) return undefined;
+    mtime = s.mtime;
   } catch { return undefined; }
+  const lastModified = new Date(Math.floor(mtime.getTime() / 1000) * 1000).toUTCString();
+  const since = c.req.header('if-modified-since');
+  if (since && Date.parse(since) >= Date.parse(lastModified)) return c.body(null, 304, { 'Last-Modified': lastModified, ...headers });
   const ext = extname(file);
   const accept = c.req.header('accept-encoding') ?? '';
   let body: Buffer | undefined;
@@ -32,9 +37,10 @@ export async function serveFile(c: Context, root: string, rel: string, headers: 
     }
   }
   body ??= await readFile(file);
-  const immutable = /[\\/]assets[\\/]/.test(rel);
+  const immutable = /(^|[\\/])assets[\\/]/.test(rel);
   return c.body(new Uint8Array(body), 200, {
     'Content-Type': TYPES[ext] ?? 'application/octet-stream',
+    'Last-Modified': lastModified,
     'Cache-Control': immutable ? 'public, max-age=31536000, immutable' : ext === '.html' ? 'no-cache' : 'public, max-age=3600',
     ...(encoding ? { 'Content-Encoding': encoding, Vary: 'Accept-Encoding' } : {}),
     ...headers,

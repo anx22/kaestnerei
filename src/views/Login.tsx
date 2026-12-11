@@ -5,7 +5,7 @@ import { api } from '../api.ts';
 type Status = { authenticated: boolean; hasCredential: boolean; setupEnabled: boolean };
 
 /** Anmeldung per Passkey. Ein neuer Passkey braucht den Einrichtungscode aus 1Password. */
-export function Login({ status, onDone }: { status: Status; onDone(): void }) {
+export function Login({ status, onDone, expired }: { status: Status; onDone(): void; expired?: boolean }) {
   const [mode, setMode] = useState<'login' | 'setup'>(status.hasCredential ? 'login' : 'setup');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
@@ -20,7 +20,9 @@ export function Login({ status, onDone }: { status: Status; onDone(): void }) {
       await api('/auth/login/verify', { method: 'POST', json: { ticket, response } });
       onDone();
     } catch (e) {
-      const msg = (e as Error).name === 'NotAllowedError' ? 'Abgebrochen. Noch einmal versuchen?' : (e as Error).message;
+      const msg = (e as Error).name === 'NotAllowedError'
+        ? 'Kein passender Passkey auf diesem Gerät gefunden, oder die Anfrage wurde abgebrochen. Auf einem neuen Gerät zuerst „Neuen Passkey hinzufügen“.'
+        : (e as Error).message;
       setErr(msg); setBusy(false);
     }
   };
@@ -33,7 +35,10 @@ export function Login({ status, onDone }: { status: Status; onDone(): void }) {
       await api('/auth/register/verify', { method: 'POST', json: { ticket, response, name: name || undefined } });
       onDone();
     } catch (e) {
-      const msg = (e as Error).name === 'NotAllowedError' ? 'Abgebrochen. Noch einmal versuchen?' : (e as Error).message;
+      const name = (e as Error).name;
+      const msg = name === 'NotAllowedError' ? 'Abgebrochen. Noch einmal versuchen?'
+        : name === 'InvalidStateError' ? 'Auf diesem Gerät liegt schon ein Passkey für die Kästnerei. Einfach damit anmelden.'
+        : (e as Error).message;
       setErr(msg); setBusy(false);
     }
   };
@@ -44,7 +49,7 @@ export function Login({ status, onDone }: { status: Status; onDone(): void }) {
         <h1 className="mega disp">Kästnerei</h1>
         {mode === 'login' ? (
           <>
-            <p className="sec">Mit deinem Passkey anmelden. 1Password oder das Gerät fragt nach der Bestätigung.</p>
+            <p className="sec">{expired ? 'Die Sitzung ist abgelaufen. Nach der Anmeldung geht es genau hier weiter; ungesicherte Eingaben bleiben stehen.' : 'Mit deinem Passkey anmelden. 1Password oder das Gerät fragt nach der Bestätigung.'}</p>
             <button className="btn p" type="button" autoFocus disabled={busy} onClick={login}>{busy ? 'Warte auf Passkey …' : 'Mit Passkey anmelden'}</button>
             {status.setupEnabled ? <button className="linkbtn" type="button" onClick={() => { setMode('setup'); setErr(null); }}>Neuen Passkey hinzufügen</button> : null}
           </>

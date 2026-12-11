@@ -1,13 +1,19 @@
-/** Ergebnisse externer Quellen für einige Minuten halten. Fehler werden kürzer gehalten. */
-export function cached<T>(ttlMs: number, load: () => Promise<T>) {
-  let value: { at: number; data: Promise<T>; ok: boolean } | undefined;
-  return () => {
-    const now = Date.now();
-    if (value && now - value.at < (value.ok ? ttlMs : 30_000)) return value.data;
-    const entry = { at: now, ok: true, data: load() };
-    entry.data.catch(() => { entry.ok = false; });
-    value = entry;
-    return entry.data;
+/**
+ * Ergebnisse externer Quellen halten, nach Ablauf im Hintergrund erneuern und bis
+ * dahin den alten Stand liefern. Eine langsame Quelle bremst so nur den allerersten
+ * Abruf, und auch den nur bis `waitMs`. Fehlschläge gelten 30 Sekunden.
+ */
+export function cached<T extends { ok: boolean }>(ttlMs: number, load: () => Promise<T>) {
+  let last: { at: number; value: T } | undefined;
+  let pending: Promise<T> | undefined;
+  const refresh = () => (pending ??= load()
+    .then((value) => { last = { at: Date.now(), value }; return value; })
+    .finally(() => { pending = undefined; }));
+  return (waitMs = 2500): Promise<T> => {
+    if (last && Date.now() - last.at < (last.value.ok ? ttlMs : 30_000)) return Promise.resolve(last.value);
+    const p = refresh();
+    if (last) return Promise.resolve(last.value);
+    return withTimeout(p, waitMs);
   };
 }
 

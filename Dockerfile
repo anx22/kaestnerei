@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Ein Image für Hülle, Module und Server. Baut in einer Stufe, läuft schlank in der zweiten.
 FROM node:22-bookworm-slim AS build
+ENV CI=true
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -11,7 +12,8 @@ COPY . .
 RUN pnpm build && pnpm prune --prod --ignore-scripts=false
 
 FROM node:22-bookworm-slim
-ENV NODE_ENV=production PORT=3000 DATA_DIR=/data
+# Fristen und Termine gelten in Berliner Zeit; Node bringt die Zonendaten über ICU mit.
+ENV NODE_ENV=production PORT=3000 DATA_DIR=/data TZ=Europe/Berlin
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist

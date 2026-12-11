@@ -1,23 +1,23 @@
 import { Hono } from 'hono';
-import { fristen } from '../../shared/fristen.ts';
 import type { AppDeps } from '../deps.ts';
-import { calendarSource, coolifySource, githubSource } from '../integrations/sources.ts';
+import { calendarSource, coolifySource, githubSource, type Source } from '../integrations/sources.ts';
 
-/** Alles für den Startbildschirm in einer Antwort. Quellen laufen parallel und dürfen einzeln ausfallen. */
+const slow = { ok: false as const, reason: 'fehler' as const, message: 'Antwortet gerade langsam. Beim nächsten Öffnen ist es da.' };
+
+/**
+ * Quellen für den Startbildschirm in einer Antwort. Fristen rechnet der Browser
+ * selbst; hier wartet die Antwort höchstens zweieinhalb Sekunden auf eine Quelle.
+ */
 export function startRoutes({ env }: AppDeps) {
   const app = new Hono();
   const calendar = calendarSource(env);
   const coolify = coolifySource(env);
   const github = githubSource(env);
+  const capped = <T,>(p: Promise<Source<T>>) => p.catch((): Source<T> => slow);
 
   app.get('/start', async (c) => {
-    const today = new Date();
-    const [termine, dienste, prs] = await Promise.all([calendar(), coolify(), github()]);
-    return c.json({
-      fristen: fristen(today, 7),
-      naechsteFrist: fristen(new Date(today.getTime() + 7 * 864e5), 400)[0] ?? null,
-      termine, dienste, prs,
-    });
+    const [termine, dienste, prs] = await Promise.all([capped(calendar()), capped(coolify()), capped(github())]);
+    return c.json({ termine, dienste, prs });
   });
 
   return app;

@@ -24,6 +24,9 @@ export function dataRoutes(deps: AppDeps) {
     await db.insert(tagOrder).values({ name, position: sql`(select coalesce(max(position), 0) + 1 from core.tag_order)` }).onConflictDoNothing();
   };
 
+  const liveSammlung = async (sid: string) =>
+    (await db.select({ id: sammlungen.id }).from(sammlungen).where(and(eq(sammlungen.id, sid), isNull(sammlungen.deletedAt)))).length > 0;
+
   app.get('/bootstrap', async (c) => {
     const [z, tags, colls, rec] = await Promise.all([
       db.select({ id: zugaenge.id, name: zugaenge.name, url: zugaenge.url, tag: zugaenge.tag, pinned: zugaenge.pinned })
@@ -70,6 +73,7 @@ export function dataRoutes(deps: AppDeps) {
       if (!url) return c.json({ error: 'Bitte eine Webadresse eintragen, etwa elster.de.' }, 400);
       patch.url = url;
     }
+    if (!Object.keys(patch).length) return c.json({ error: 'Nichts zu ändern.' }, 400);
     if (patch.tag) await ensureTag(patch.tag);
     const [row] = await db.update(zugaenge).set(patch).where(and(eq(zugaenge.id, id.data), isNull(zugaenge.deletedAt)))
       .returning({ id: zugaenge.id, name: zugaenge.name, url: zugaenge.url, tag: zugaenge.tag, pinned: zugaenge.pinned });
@@ -105,6 +109,7 @@ export function dataRoutes(deps: AppDeps) {
     const id = uuid.safeParse(c.req.param('id'));
     const b = await json(c.req, sammlungIn.partial());
     if (!id.success || !b.ok) return c.json({ error: b.ok ? 'Unbekannte ID' : b.error }, 400);
+    if (!Object.keys(b.data).length) return c.json({ error: 'Nichts zu ändern.' }, 400);
     const [row] = await db.update(sammlungen).set(b.data).where(and(eq(sammlungen.id, id.data), isNull(sammlungen.deletedAt)))
       .returning({ id: sammlungen.id, name: sammlungen.name, icon: sammlungen.icon });
     return row ? c.json(row) : c.json({ error: 'Nicht gefunden' }, 404);
@@ -143,6 +148,7 @@ export function dataRoutes(deps: AppDeps) {
     const id = uuid.safeParse(c.req.param('id'));
     const b = await json(c.req, itemIn);
     if (!id.success || !b.ok) return c.json({ error: b.ok ? 'Unbekannte ID' : b.error }, 400);
+    if (!(await liveSammlung(id.data))) return c.json({ error: 'Diese Sammlung gibt es nicht mehr.' }, 404);
     let url: string | null = null;
     if (b.data.kind === 'link') {
       url = normUrl(b.data.url);
@@ -159,19 +165,25 @@ export function dataRoutes(deps: AppDeps) {
   app.post('/sammlungen/:id/upload', async (c) => {
     const id = uuid.safeParse(c.req.param('id'));
     if (!id.success) return c.json({ error: 'Unbekannte ID' }, 400);
-    const len = Number(c.req.header('content-length') ?? 0);
-    if (len > MAX_UPLOAD_BYTES + 1024 * 64) return c.json({ error: 'Die Datei ist größer als 40 MB.' }, 413);
+    if (!(await liveSammlung(id.data))) return c.json({ error: 'Diese Sammlung gibt es nicht mehr.' }, 404);
     const form = await c.req.formData().catch(() => null);
     const file = form?.get('file');
     if (!(file instanceof File)) return c.json({ error: 'Keine Datei erhalten.' }, 400);
     if (file.size > MAX_UPLOAD_BYTES) return c.json({ error: 'Die Datei ist größer als 40 MB.' }, 413);
+    let img;
     try {
-      const img = await storage.putImage(Buffer.from(await file.arrayBuffer()));
-      const title = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 120);
-      const [row] = await db.insert(items).values({ sammlungId: id.data, kind: 'image', title, mediaKey: img.key, width: img.width, height: img.height, tint: img.tint }).returning();
-      return c.json(strip(row!), 201);
+      img = await storage.putImage(Buffer.from(await file.arrayBuffer()));
     } catch (e) {
       return c.json({ error: (e as Error).message.startsWith('Dieses Format') ? (e as Error).message : 'Das Bild ließ sich nicht lesen.' }, 415);
+    }
+    const title = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 120);
+    try {
+      const [row] = await db.insert(items).values({ sammlungId: id.data, kind: 'image', title, mediaKey: img.key, width: img.width, height: img.height, tint: img.tint }).returning();
+      return c.json(strip(row!), 201);
+    } catch {
+      // Ohne Datenbankzeile keine verwaisten Dateien.
+      await storage.remove(img.key);
+      return c.json({ error: 'Diese Sammlung gibt es nicht mehr.' }, 404);
     }
   });
 
@@ -187,6 +199,7 @@ export function dataRoutes(deps: AppDeps) {
       if (!url) return c.json({ error: 'Bitte eine Webadresse eintragen.' }, 400);
       patch.url = url;
     }
+    if (!Object.keys(patch).length) return c.json({ error: 'Nichts zu ändern.' }, 400);
     const [row] = await db.update(items).set(patch).where(and(eq(items.id, id.data), isNull(items.deletedAt))).returning();
     return row ? c.json(strip(row)) : c.json({ error: 'Nicht gefunden' }, 404);
   });
@@ -241,8 +254,9 @@ export async function purge({ db, storage }: AppDeps) {
   const doomed = await db.select({ key: items.mediaKey }).from(items)
     .leftJoin(sammlungen, eq(items.sammlungId, sammlungen.id))
     .where(and(isNotNull(items.mediaKey), or(lt(items.deletedAt, cutoff), lt(sammlungen.deletedAt, cutoff))));
-  for (const d of doomed) if (d.key) await storage.remove(d.key);
+  // Erst die Zeilen, dann die Dateien: bricht etwas ab, bleibt höchstens eine Datei zu viel liegen, nie ein Eintrag ohne Bild.
   await db.delete(items).where(lt(items.deletedAt, cutoff));
   await db.delete(sammlungen).where(lt(sammlungen.deletedAt, cutoff));
   await db.delete(zugaenge).where(lt(zugaenge.deletedAt, cutoff));
+  for (const d of doomed) if (d.key) await storage.remove(d.key);
 }

@@ -26,6 +26,7 @@ export function connect(opts: { shellOrigin?: string; timeoutMs?: number } = {})
   const post = (m: Outgoing) => { if (embedded) window.parent.postMessage({ source: FROM_MODULE, ...m }, opts.shellOrigin ?? '*'); };
   let session: Session | null = null;
   let parentOrigin: string | null = null;
+  let renewing: ReturnType<typeof setInterval> | undefined;
 
   const local = {
     async get<T>(key: string) { try { const v = localStorage.getItem(`kae:${key}`); return v ? (JSON.parse(v) as T) : null; } catch { return null; } },
@@ -33,16 +34,33 @@ export function connect(opts: { shellOrigin?: string; timeoutMs?: number } = {})
     async remove(key: string) { try { localStorage.removeItem(`kae:${key}`); } catch { /* egal */ } },
   };
 
+  // Wartet auf ein frisches Token, etwa nach dem Ruhezustand des Geräts.
+  let tokenWaiters: Array<() => void> = [];
+  const freshToken = () => new Promise<void>((res) => {
+    tokenWaiters.push(res);
+    post({ type: 'token-request' });
+    setTimeout(res, 3000);
+  });
+
   const remote = {
-    async call(method: string, key: string, body?: string) {
+    async call(method: string, key: string, body?: string, retry = true): Promise<unknown> {
       if (!session) throw new Error('Keine Verbindung zur Kästnerei');
       const r = await fetch(`${session.apiBase}/kv/${encodeURIComponent(key)}`, { method, body, headers: { Authorization: `Bearer ${session.token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) } });
+      if (r.status === 401 && retry) { await freshToken(); return remote.call(method, key, body, false); }
       if (!r.ok) throw new Error(`Speicher antwortet mit ${r.status}`);
       return r.json();
     },
     async get<T>(key: string) { return ((await remote.call('GET', key)) as { value: T | null }).value; },
     async set(key: string, value: unknown) { await remote.call('PUT', key, JSON.stringify(value)); },
     async remove(key: string) { await remote.call('DELETE', key); },
+  };
+
+  // In der Hülle zählt der Server-Speicher, sobald die Verbindung steht, auch wenn sie
+  // erst nach Ablauf der Wartezeit kommt. Bis dahin hilft localStorage aus.
+  const adaptive = {
+    get: <T,>(key: string) => (session ? remote.get<T>(key) : local.get<T>(key)),
+    set: (key: string, value: unknown) => (session ? remote.set(key, value) : local.set(key, value)),
+    remove: (key: string) => (session ? remote.remove(key) : local.remove(key)),
   };
 
   // Höhe melden, damit die Hülle das iframe ohne eigenen Scrollbalken zeigt.
@@ -63,7 +81,7 @@ export function connect(opts: { shellOrigin?: string; timeoutMs?: number } = {})
       storage: store,
     });
     if (!embedded) { resolve(api(local)); return; }
-    const timer = setTimeout(() => resolve(api(local)), opts.timeoutMs ?? 4000);
+    const timer = setTimeout(() => resolve(api(adaptive)), opts.timeoutMs ?? 6000);
     window.addEventListener('message', (e) => {
       if (e.source !== window.parent || !isShellMessage(e.data)) return;
       if (opts.shellOrigin && e.origin !== opts.shellOrigin) return;
@@ -72,12 +90,14 @@ export function connect(opts: { shellOrigin?: string; timeoutMs?: number } = {})
         parentOrigin = e.origin;
         session = { module: e.data.module, token: e.data.token, exp: e.data.exp, apiBase: e.data.apiBase };
         clearTimeout(timer);
-        resolve(api(remote));
+        resolve(api(adaptive));
         // Token kurz vor Ablauf erneuern lassen
         const renew = () => { post({ type: 'token-request' }); };
-        setInterval(() => { if (session && session.exp * 1000 - Date.now() < 120_000) renew(); }, 30_000);
+        if (!renewing) renewing = setInterval(() => { if (session && session.exp * 1000 - Date.now() < 120_000) renew(); }, 30_000);
       } else if (e.data.type === 'token' && session) {
         session.token = e.data.token; session.exp = e.data.exp;
+        const waiting = tokenWaiters; tokenWaiters = [];
+        for (const w of waiting) w();
       }
     });
     post({ type: 'ready' });
