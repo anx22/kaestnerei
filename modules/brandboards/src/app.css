@@ -1,48 +1,68 @@
-/* Seite des Moduls und Startansicht in der Gestaltung der Kästnerei: weiße Fläche,
-   Blau nur für Klickbares, kleine Überschriften. Das Board selbst gestalten die Bausteine. */
+/* Seite des Moduls und Startansicht in der Gestaltung der Kästnerei: weiße Fläche, ruhige
+   graue Flächen, Blau für Aktives. Das Board selbst gestalten die Bausteine. */
 :root {
-  --k-ink: #161616; --k-sec: #525252; --k-line: #e0e0e0; --k-layer: #f4f4f4; --k-blue: #0f62fe; --k-blue-l: #edf5ff;
+  --k-ink: #161616; --k-sec: #525252; --k-line: #e4e4e4; --k-layer: #f5f5f5; --k-hover: #ebebeb; --k-blue: #0f62fe; --k-blue-l: #edf5ff;
   --k-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --k-out: cubic-bezier(.22, 1, .36, 1); --k-feder: cubic-bezier(.34, 1.56, .64, 1);
   color-scheme: light;
 }
 * { box-sizing: border-box; }
 html, body { background: #fff; }
-body { margin: 0; color: var(--k-ink); font: 15px/1.45 var(--k-font); padding: 16px 20px 24px; }
-#app { max-width: 1240px; margin: 0 auto; }
+body { margin: 0; color: var(--k-ink); font: 16px/1.5 var(--k-font); padding: 24px 28px 36px; -webkit-font-smoothing: antialiased; }
+#app { max-width: 1200px; margin: 0 auto; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.start { display: grid; gap: 20px; }
-.start h2 { font-size: 14px; font-weight: 700; color: var(--k-sec); margin: 0 0 8px; text-transform: none; }
-.start h2 span { font-weight: 400; }
-.ssuche { display: flex; align-items: center; gap: 8px; max-width: 560px; background: var(--k-layer); border: 2px solid transparent; border-radius: 12px; padding: 0 12px; min-height: 44px; }
-.ssuche:focus-within { border-color: var(--k-blue); background: #fff; }
-.ssuche svg { width: 18px; height: 18px; stroke: var(--k-sec); flex: none; }
-.ssuche input { flex: 1; border: 0; background: transparent; font: 15px var(--k-font); color: var(--k-ink); min-height: 40px; outline: none; }
-.sinhalt { display: grid; gap: 24px; }
-.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-.kachel { all: unset; box-sizing: border-box; display: grid; gap: 10px; padding: 16px; border: 1px solid var(--k-line); border-radius: 12px; cursor: pointer; background: #fff; }
-.kachel:hover { border-color: var(--k-blue); }
-.kachel:focus-visible, .zeile:focus-visible, .stern:focus-visible, .treffer button:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 2px; }
-.kachel .klogo svg { height: 36px; width: auto; max-width: 100%; display: block; }
-.kname { font-weight: 700; color: var(--k-blue); }
-.kfarben { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
-.kfarben i { flex: 1; }
-.alle, .treffer { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--k-line); }
-.alle li { display: flex; align-items: center; border-bottom: 1px solid var(--k-line); }
-.zeile { all: unset; box-sizing: border-box; flex: 1; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 10px 4px; cursor: pointer; color: var(--k-blue); font-weight: 600; }
-.zeile .klogo svg { height: 24px; width: auto; max-width: 96px; display: block; }
-.zeile:hover { background: var(--k-blue-l); }
-.sec { color: var(--k-sec); font-weight: 400; font-size: 14px; }
-.stern { all: unset; box-sizing: border-box; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; border-radius: 8px; }
-.stern svg { width: 20px; height: 20px; fill: none; stroke: var(--k-blue); stroke-width: 1.8; stroke-linejoin: round; }
-.stern[aria-pressed=true] svg { fill: var(--k-blue); }
-.stern:hover { background: var(--k-blue-l); }
-.treffer li { border-bottom: 1px solid var(--k-line); }
-.treffer button { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 4px; cursor: pointer; }
-.treffer button:hover { background: var(--k-blue-l); }
-.treffer .wert { color: var(--k-blue); }
-.dot { display: inline-block; width: 22px; height: 22px; border: 1px solid var(--k-line); border-radius: 4px; }
-.dot.leer { border: 0; }
-mark { background: #ffe08a; color: inherit; }
-.leer { color: var(--k-sec); margin: 0; }
-@media (max-width: 600px) { body { padding: 12px; } .zeile { grid-template-columns: 64px minmax(0, 1fr); } .zeile .sec { display: none; } }
+.start { display: grid; gap: 32px; }
+.start .i { width: 20px; height: 20px; flex: none; }
+.start h2 { font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; margin: 0 0 16px; }
+.start h2 span { font-weight: 400; color: var(--k-sec); margin-left: 4px; }
+.ssuche { display: flex; align-items: center; gap: 12px; max-width: 520px; height: 52px; padding: 0 10px 0 20px; border-radius: 26px; background: var(--k-layer); color: var(--k-sec); cursor: text; transition: background .15s var(--k-out), box-shadow .15s var(--k-out); }
+.ssuche:hover { background: var(--k-hover); }
+.ssuche:focus-within { background: #fff; box-shadow: 0 0 0 2px var(--k-blue); }
+.ssuche input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; font: 16px var(--k-font); color: var(--k-ink); outline: none; }
+.ssuche input::placeholder { color: var(--k-sec); opacity: 1; }
+.ssuche input::-webkit-search-cancel-button { display: none; }
+.ssuche kbd { font: 16px var(--k-font); color: var(--k-sec); border: 1px solid #c6c6c6; border-radius: 8px; padding: 0 9px; line-height: 28px; }
+.ssuche:focus-within kbd { display: none; }
+.sinhalt { display: grid; gap: 40px; }
+.sinhalt.ein { animation: st-ein .24s var(--k-out); }
+@keyframes st-ein { from { opacity: 0; transform: translateY(6px); } }
+
+/* Karten: Logo auf ruhiger Fläche, Name darunter. Die Karte ist das Ziel, der Stern liegt darüber. */
+.bkarten { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 32px 24px; }
+.bkarte { position: relative; }
+.start.erst .bkarte { animation: st-karte .45s var(--k-out) both; animation-delay: calc(var(--i) * 45ms); }
+@keyframes st-karte { from { opacity: 0; } }
+.bk { all: unset; box-sizing: border-box; display: grid; gap: 14px; width: 100%; cursor: pointer; border-radius: 22px; }
+.bstage { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 20px; background: var(--k-layer); overflow: hidden; transition: background .2s var(--k-out), transform .35s var(--k-out), box-shadow .35s var(--k-out); }
+.bstage svg { width: 58%; height: auto; max-height: 46%; display: block; transition: transform .45s var(--k-out); }
+.bfarben { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; display: flex; transform: scaleY(.5); transform-origin: bottom; transition: transform .3s var(--k-out); }
+.bfarben i { flex: 1; }
+.bk:hover .bstage { background: #efefef; transform: translateY(-4px); box-shadow: 0 18px 32px -16px rgba(0, 0, 0, .28); }
+.bk:hover .bstage svg { transform: scale(1.06); }
+.bk:hover .bfarben { transform: none; }
+.bk:active .bstage { transform: scale(.98); transition-duration: .1s; }
+.bname { padding: 0 6px; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
+.bk:focus-visible { outline: none; }
+.bk:focus-visible .bstage, .stern:focus-visible, .treffer button:focus-visible { outline: 2px solid var(--k-blue); outline-offset: 3px; }
+.stern { all: unset; box-sizing: border-box; position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; border-radius: 22px; color: var(--k-sec); transition: background .15s var(--k-out), color .15s var(--k-out), transform .2s var(--k-feder); }
+.stern .i { width: 22px; height: 22px; }
+.stern:hover { background: #fff; color: var(--k-ink); }
+.stern:active { transform: scale(.9); }
+.stern[aria-pressed=true] { color: var(--k-blue); }
+.stern[aria-pressed=true] .i { fill: currentColor; animation: st-pop .4s var(--k-feder); }
+@keyframes st-pop { from { transform: scale(.6); } }
+
+/* Treffer der Suche */
+.treffer { list-style: none; margin: 0 -12px; padding: 0; display: grid; gap: 2px; }
+.treffer button { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 56px; padding: 8px 14px; border-radius: 14px; cursor: pointer; transition: background .12s var(--k-out); }
+.treffer button:hover { background: var(--k-layer); }
+.treffer .wert { color: var(--k-sec); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.treffer b { font-weight: 600; }
+.start .sec { color: var(--k-sec); }
+.start .dot { display: inline-block; width: 28px; height: 28px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.start .dot.leer { box-shadow: none; }
+.start mark { background: #ffe9a3; color: inherit; border-radius: 3px; }
+.start p.leer { color: var(--k-sec); margin: 0; padding: 24px; border-radius: 16px; background: var(--k-layer); }
+@media (max-width: 600px) { body { padding: 16px 16px 28px; } .ssuche kbd { display: none; } .treffer button { grid-template-columns: 28px minmax(0, 1fr); } .treffer .sec { grid-column: 2; } .bkarten { gap: 24px 16px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

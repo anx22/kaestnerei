@@ -1,13 +1,14 @@
 import type { Fund } from '../board.ts';
-import { esc, ICON_KOPIE, schriftAuf } from './html.ts';
+import { esc, ICON_KOPIE, ICON_WARN, schriftAuf } from './html.ts';
 import { hinweis } from './kopie.ts';
 
 /**
  * Farbfelder, Farbstreifen, Formatumschalter und Farbtabelle.
  *
  * Eine Farbe trägt ihre Werte je Format. Das Feld zeigt den Wert im gewählten Format,
- * ein Klick kopiert ihn. Varianten: `gross` (Primärfarben mit Verwendung), `mittel`,
- * `klein` (viele Farben in einer Reihe). Die Tabellenzeile liefert `farbtabelle`.
+ * ein Klick kopiert ihn und das Kopiersymbol wird zum Haken. Varianten: `gross`
+ * (Primärfarben mit Verwendung), `mittel`, `klein` (viele Farben in einer Reihe).
+ * Die Tabellenzeile liefert `farbtabelle`.
  */
 export type Farbe = {
   id: string;
@@ -33,8 +34,8 @@ export function farbfeld(f: Farbe, format: string, variante: FarbVariante = 'mit
   const us = f.verwendung ? `<span class="us">${esc(f.verwendung)}</span>` : '';
   if (!v) return `<div class="chip dis v-${variante}" style="${style}" data-wert="${esc(f.id)}"><span class="nm">${esc(f.name)}</span><span class="val leer">kein ${esc(format)}-Wert</span>${f.nur ? `<span class="us">${esc(f.nur)}</span>` : ''}</div>`;
   const h = f.hinweise?.[format];
-  return `<button type="button" class="chip v-${variante}" style="${style}" data-copy="${esc(v)}" data-label="${esc(f.name)} ${esc(format)}" data-wert="${esc(f.id)}" aria-label="${esc(f.name)}: ${esc(format)} ${esc(v)} kopieren${h ? `. Hinweis: ${esc(h)}` : ''}">`
-    + `<span class="ico">${ICON_KOPIE}</span><span class="nm">${esc(f.name)}</span><span class="val">${esc(v)}</span>${variante === 'gross' ? us : ''}${h ? `<span class="wn">⚠ ${esc(h)}</span>` : ''}<span class="ok" aria-hidden="true">Kopiert</span></button>`;
+  return `<button type="button" class="chip v-${variante}" style="${style}" data-copy="${esc(v)}" data-label="${esc(f.name)} ${esc(format)}" data-wert="${esc(f.id)}" aria-label="${esc(f.name)}: ${esc(format)} ${esc(v)} kopieren"${h ? ` aria-describedby="hinweis-${esc(f.id)}"` : ''}>`
+    + `<span class="ico">${ICON_KOPIE}</span><span class="nm">${esc(f.name)}</span><span class="val">${esc(v)}</span>${variante === 'gross' ? us : ''}${h ? `<span class="wn" id="hinweis-${esc(f.id)}">${ICON_WARN}<span>${esc(h)}</span></span>` : ''}</button>`;
 }
 
 /** Farben nebeneinander über die volle Breite. `spalten` bestimmt die Reihe auf breiten Bildschirmen. */
@@ -47,7 +48,7 @@ export const formatumschalter = (formate: string[], aktiv: string) =>
 /** Alle Farben mit allen Formaten als Tabelle, jeder Wert kopierbar. */
 export const farbtabelle = (farben: Farbe[], formate: string[]) =>
   `<div class="scroll"><table><thead><tr><th>Farbe</th>${formate.map((f) => `<th>${esc(f)}</th>`).join('')}</tr></thead><tbody>${farben.map((f) =>
-    `<tr><th scope="row"><i class="dot" style="background:${flaeche(f)}"></i>${esc(f.name)}</th>${formate.map((k) => `<td>${f.werte[k] ? `<button type="button" class="cp" data-copy="${esc(f.werte[k])}" data-label="${esc(f.name)} ${esc(k)}">${esc(f.werte[k])}</button>${f.hinweise?.[k] ? hinweis(f.hinweise[k]) : ''}` : '<span class="na">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    `<tr><th scope="row"><i class="dot" style="background:${flaeche(f)}"></i>${esc(f.name)}</th>${formate.map((k) => `<td>${f.werte[k] ? `<button type="button" class="cp still" data-copy="${esc(f.werte[k])}" data-label="${esc(f.name)} ${esc(k)}">${esc(f.werte[k])}</button>${f.hinweise?.[k] ? hinweis(f.hinweise[k]) : ''}` : '<span class="na">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 const schluessel = (n: string) => n.toLocaleLowerCase('de').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -58,9 +59,10 @@ export function farbexport(art: 'css' | 'json' | 'liste', farben: Farbe[], forma
   return farben.filter((f) => f.werte[format]).map((f) => `${f.name}\t${f.werte[format]}`).join('\n');
 }
 
-export const farbexportKnoepfe = () => `<div class="exp"><button type="button" class="btn sm" data-fexport="css">CSS-Variablen</button><button type="button" class="btn sm" data-fexport="json">JSON mit allen Werten</button><button type="button" class="btn sm" data-fexport="liste">Liste im gewählten Format</button></div>`;
+/** Alle Farben auf einmal kopieren: als CSS-Variablen, als JSON mit allen Werten oder als Liste im gewählten Format. */
+export const farbexportKnoepfe = () => `<div class="exp">${([['css', 'CSS-Variablen'], ['json', 'JSON mit allen Werten'], ['liste', 'Liste im gewählten Format']] as const).map(([art, t]) => `<button type="button" class="btn sm" data-fexport="${art}" data-label="${t}">${ICON_KOPIE}${t}</button>`).join('')}</div>`;
 
 /** Suchindex für Farben: ein Fund je Farbe und Format, Sprung stellt das Format um. */
 export const farbfunde = (farben: Farbe[], reiter: string): Fund[] => farben.flatMap((f) => Object.entries(f.werte).map(([fmt, v]) => ({
-  titel: f.name, wert: v, text: `${fmt} ${f.verwendung ?? ''} ${f.hinweise?.[fmt] ?? ''}`, reiter, ziel: f.id, format: fmt, farbe: flaeche(f),
+  titel: f.name, wert: v, text: `${fmt} ${f.verwendung ?? ''}`.trim(), hinweis: f.hinweise?.[fmt], reiter, ziel: f.id, format: fmt, farbe: flaeche(f),
 })));

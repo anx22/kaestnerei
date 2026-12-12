@@ -1,11 +1,13 @@
 import type { Board, Fund } from './board.ts';
-import { esc } from './bausteine/html.ts';
+import { spiele } from './bausteine/bewegung.ts';
+import { esc, ICON_STERN, ICON_SUCHE } from './bausteine/html.ts';
 import { logoFrei } from './bausteine/logo.ts';
 import { finde, fundPfad, norm } from './bausteine/suche.ts';
 
 /**
- * Startansicht: Suche über alle Boards, Favoriten, zuletzt geöffnete Boards und die
- * Liste aller Boards. Gestaltung der Kästnerei, keine Kundenfarben außer im Logo.
+ * Startansicht: Suche über alle Boards und die Boards als Karten. Eine Karte zeigt das Logo
+ * des Kunden auf einer ruhigen Fläche, darunter den Namen. Gestaltung der Kästnerei;
+ * Kundenfarben nur im Logo und im Farbband der Karte.
  */
 export type StartOpt = {
   boards: Board[];
@@ -18,35 +20,42 @@ export type StartOpt = {
 
 type BoardFund = Fund & { board: Board };
 
-const STERN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
-
-const kachel = (b: Board) => `<button type="button" class="kachel" data-pfad="/${esc(b.slug)}"><span class="klogo">${logoFrei(b.logo)}</span><span class="kname">${esc(b.name)}</span>`
-  + `<span class="kfarben" aria-hidden="true">${b.hauptfarben.map((f) => `<i style="background:${esc(f)}"></i>`).join('')}</span></button>`;
+/** Ab so vielen Boards stehen Favoriten und zuletzt geöffnete Boards als eigene Reihen über der Liste. */
+const KURZWAHL_AB = 7;
 
 export function zeigeStart(root: HTMLElement, o: StartOpt) {
   const funde: BoardFund[] = o.boards.flatMap((b) => [{ titel: b.name, reiter: b.reiter[0]!.id, board: b, text: 'Board' }, ...b.suche.map((f) => ({ ...f, board: b }))]);
   const nachSlug = (s: string[]) => s.map((x) => o.boards.find((b) => b.slug === x)).filter((b): b is Board => !!b);
 
+  const karte = (b: Board, i: number) => {
+    const an = o.favoriten().includes(b.slug);
+    return `<li class="bkarte" style="--i:${Math.min(i, 8)}"><button type="button" class="bk" data-pfad="/${esc(b.slug)}">`
+      + `<span class="bstage">${logoFrei(b.logo)}<span class="bfarben" aria-hidden="true">${b.hauptfarben.map((f) => `<i style="background:${esc(f)}"></i>`).join('')}</span></span>`
+      + `<span class="bname">${esc(b.name)}</span></button>`
+      + `<button type="button" class="stern" data-favorit="${esc(b.slug)}" aria-pressed="${an}" aria-label="${esc(b.name)} als Favorit">${ICON_STERN}</button></li>`;
+  };
+  const reihe = (id: string, titel: string, boards: Board[], zahl = false) =>
+    `<section aria-labelledby="${id}"><h2 id="${id}">${titel}${zahl ? ` <span>${boards.length}</span>` : ''}</h2><ul class="bkarten">${boards.map(karte).join('')}</ul></section>`;
+
   const liste = () => {
-    const fav = nachSlug(o.favoriten()), zul = nachSlug(o.zuletzt()).slice(0, 4);
-    return (fav.length ? `<section aria-labelledby="st-fav"><h2 id="st-fav">Favoriten</h2><div class="kacheln">${fav.map(kachel).join('')}</div></section>` : '')
-      + (zul.length ? `<section aria-labelledby="st-zul"><h2 id="st-zul">Zuletzt geöffnet</h2><div class="kacheln">${zul.map(kachel).join('')}</div></section>` : '')
-      + `<section aria-labelledby="st-alle"><h2 id="st-alle">Alle Boards <span>${o.boards.length}</span></h2>`
-      + (o.boards.length ? `<ul class="alle">${o.boards.map((b) => {
-        const an = o.favoriten().includes(b.slug);
-        return `<li><button type="button" class="zeile" data-pfad="/${esc(b.slug)}"><span class="klogo">${logoFrei(b.logo)}</span><span>${esc(b.name)}</span><span class="sec">${b.reiter.length} Reiter</span></button>`
-          + `<button type="button" class="stern" data-favorit="${esc(b.slug)}" aria-pressed="${an}" aria-label="${esc(b.name)} ${an ? 'aus den Favoriten nehmen' : 'als Favorit merken'}">${STERN}</button></li>`;
-      }).join('')}</ul>` : '<p class="leer">Noch kein Board angelegt.</p>')
-      + '</section>';
+    if (!o.boards.length) return '<p class="leer">Noch kein Board angelegt.</p>';
+    const fav = nachSlug(o.favoriten());
+    // Wenige Boards: eine Reihe, Favoriten vorn. Viele: Kurzwahl darüber.
+    if (o.boards.length < KURZWAHL_AB) return `<section aria-label="Alle Boards"><ul class="bkarten">${[...fav, ...o.boards.filter((b) => !fav.includes(b))].map(karte).join('')}</ul></section>`;
+    const zul = nachSlug(o.zuletzt()).filter((b) => !fav.includes(b)).slice(0, 4);
+    return (fav.length ? reihe('st-fav', 'Favoriten', fav) : '') + (zul.length ? reihe('st-zul', 'Zuletzt geöffnet', zul) : '') + reihe('st-alle', 'Alle Boards', o.boards, true);
   };
 
-  root.innerHTML = '<div class="start"><label class="ssuche"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="sr">Alle Boards durchsuchen</span>'
-    + '<input type="search" placeholder="Alle Boards durchsuchen: Kunde, Farbe, Wert …" autocomplete="off" spellcheck="false"></label><div class="sinhalt"></div></div>';
+  root.innerHTML = `<div class="start erst"><label class="ssuche">${ICON_SUCHE}<span class="sr">Alle Boards durchsuchen</span>`
+    + '<input type="search" placeholder="Kunde, Farbe oder Wert suchen" autocomplete="off" spellcheck="false"><kbd aria-hidden="true">/</kbd></label><div class="sinhalt"></div></div>';
   const input = root.querySelector<HTMLInputElement>('input')!, inhalt = root.querySelector<HTMLElement>('.sinhalt')!;
+  setTimeout(() => root.querySelector('.start')?.classList.remove('erst'), 900);
   let treffer: BoardFund[] = [];
+  let suchtAktiv = false;
 
   const zeige = () => {
     const q = input.value.trim();
+    if (suchtAktiv !== !!q) { suchtAktiv = !!q; spiele(inhalt, 'ein', 300); }
     if (!q) { inhalt.innerHTML = liste(); return; }
     treffer = finde(funde, q, 30);
     const t = norm(q).split(' ')[0] ?? '';
@@ -62,7 +71,13 @@ export function zeigeStart(root: HTMLElement, o: StartOpt) {
   root.onclick = (e) => {
     const t = e.target as HTMLElement;
     const f = t.closest<HTMLElement>('[data-favorit]');
-    if (f) { o.favorit(f.dataset.favorit!); zeige(); root.querySelector<HTMLElement>(`[data-favorit="${CSS.escape(f.dataset.favorit!)}"]`)?.focus(); return; }
+    if (f) {
+      // Derselbe Stern steht bei vielen Boards in mehreren Reihen: Fokus bleibt in der Reihe, in der er gedrückt wurde.
+      const reihe = f.closest('section')?.getAttribute('aria-labelledby'), stern = `[data-favorit="${CSS.escape(f.dataset.favorit!)}"]`;
+      o.favorit(f.dataset.favorit!); zeige();
+      ((reihe && root.querySelector<HTMLElement>(`[aria-labelledby="${reihe}"] ${stern}`)) || root.querySelector<HTMLElement>(stern))?.focus();
+      return;
+    }
     const p = t.closest<HTMLElement>('[data-pfad]');
     if (p) { o.oeffne(p.dataset.pfad!); return; }
     const h = t.closest<HTMLElement>('[data-treffer]');

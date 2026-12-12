@@ -23,6 +23,10 @@ export type Fund = {
   wert?: string;
   /** Weitere Suchbegriffe, die nicht angezeigt werden. */
   text?: string;
+  /** Interner Hinweis am Wert als Suchbegriff. Der Export sucht nicht danach. */
+  hinweis?: string;
+  /** Fund in einem Abschnitt, den der Export weglässt. */
+  intern?: boolean;
   reiter: string;
   /** Kennung des Elements mit `data-wert` im Reiter. */
   ziel?: string;
@@ -33,6 +37,13 @@ export type Fund = {
 
 /** Zustand der Ansicht, wie er in der Adresse steht. */
 export type Zustand = { reiter: string; wert?: string; wahl: Record<string, string> };
+
+/**
+ * `true` nur im Bau des Export-Viewers (gesetzt in build.ts). Was hinter dieser Konstanten
+ * steht, fällt dort beim Bau weg und steht nicht in der Exportdatei.
+ */
+declare const __BB_EXPORT__: boolean | undefined;
+export const EXPORT_BAU = typeof __BB_EXPORT__ !== 'undefined' && __BB_EXPORT__ === true;
 
 export type Ctx = {
   board: Board;
@@ -54,9 +65,9 @@ export type Reiter = {
 export type Board = {
   slug: string;
   name: string;
-  /** Bedienfarbe aus der Palette des Kunden; was in ihr erscheint, ist klickbar. Kontrast auf Weiß mindestens 3:1. */
+  /** Bedienfarbe aus der Palette des Kunden. Sie markiert Kopierbares und den aktiven Reiter; für Text dunkelt `textfarbe` sie ab. */
   akzent: string;
-  /** Farbe der Überschriften. */
+  /** Farbe der Nummern und Marken in Listen und Skizzen. */
   kopffarbe?: string;
   /** Farbband unter dem Kopf: Farbe und relativer Anteil. */
   band?: Array<[string, number]>;

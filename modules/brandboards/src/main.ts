@@ -1,6 +1,7 @@
 import { connect } from '@kaestnerei/module-sdk';
 import type { Board } from './board.ts';
 import { mountAnsicht } from './bausteine/ansicht.ts';
+import { ICON_LADEN, ICON_STERN, ICON_ZURUECK } from './bausteine/html.ts';
 import { BOARDS, findeBoard } from './boards.ts';
 import { exportiere } from './export.ts';
 import { lesePfad, schreibePfad } from './pfad.ts';
@@ -53,10 +54,10 @@ const favorit = (slug: string) => {
   speichere();
 };
 
-const sternText = (b: Board) => (prefs.favoriten.includes(b.slug) ? '★ Favorit' : '☆ Favorit');
-const aktionen = (b: Board) => '<div class="aktionen"><button type="button" class="btn sm" data-aktion="start">Alle Boards</button>'
-  + `<button type="button" class="btn sm" data-aktion="favorit" aria-pressed="${prefs.favoriten.includes(b.slug)}">${sternText(b)}</button>`
-  + '<button type="button" class="btn sm" data-aktion="export">HTML-Export</button></div>';
+const sternTipp = (b: Board) => (prefs.favoriten.includes(b.slug) ? 'Aus den Favoriten nehmen' : 'Als Favorit merken');
+const kopfLinks = '<button type="button" class="btn still" data-aktion="start" aria-label="Alle Boards">' + ICON_ZURUECK + '<span class="kurz">Alle Boards</span></button>';
+const aktionen = (b: Board) => `<button type="button" class="ib" data-aktion="favorit" aria-pressed="${prefs.favoriten.includes(b.slug)}" aria-label="Favorit" title="${sternTipp(b)}">${ICON_STERN}</button>`
+  + `<button type="button" class="btn" data-aktion="export" aria-label="HTML-Export herunterladen">${ICON_LADEN}<span class="kurz">HTML-Export</span></button>`;
 
 /** Zeigt ein Board und gibt die vollständige Adresse zurück, etwa `/rheinmetall/farben`. */
 function zeigeBoard(b: Board, pfad: string) {
@@ -72,15 +73,22 @@ function zeigeBoard(b: Board, pfad: string) {
     export: false,
     zustand,
     format: fmt ?? prefs.format[b.slug] ?? b.formate[0]!,
+    kopfLinks,
     aktionen: aktionen(b),
+    onMeldung: k.embedded ? (t) => k.notify(t) : undefined,
     onZustand: (z, f) => melde(schreibePfad(b.slug, z, f === b.formate[0] ? undefined : f)),
     onFormat: (f) => { prefs.format[b.slug] = f; speichere(); },
     onAktion: (name, knopf) => {
       if (name === 'start') { geheZu('/'); return; }
-      if (name === 'favorit') { favorit(b.slug); knopf.textContent = sternText(b); knopf.setAttribute('aria-pressed', String(prefs.favoriten.includes(b.slug))); return; }
+      if (name === 'favorit') {
+        favorit(b.slug);
+        knopf.setAttribute('aria-pressed', String(prefs.favoriten.includes(b.slug)));
+        knopf.title = sternTipp(b);
+        return;
+      }
       if (name === 'export') {
         knopf.setAttribute('disabled', '');
-        exportiere(b).then(() => a.melden('HTML-Datei heruntergeladen')).catch(() => a.melden('Export fehlgeschlagen. Bitte neu laden und erneut versuchen.')).finally(() => knopf.removeAttribute('disabled'));
+        exportiere(b).then(() => a.melden('HTML-Datei heruntergeladen')).catch(() => a.melden('Export fehlgeschlagen. Bitte neu laden und erneut versuchen.', true)).finally(() => knopf.removeAttribute('disabled'));
       }
     },
   });

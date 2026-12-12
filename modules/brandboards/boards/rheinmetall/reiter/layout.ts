@@ -14,7 +14,7 @@ function balkenwerte(lang: number, breit: number, einheit: string) {
 function balkenrechner() {
   const v = BALKENVORLAGEN[0]!, { zeilen } = balkenwerte(v.lang, v.breit, v.einheit);
   return werkzeug(
-    `<h3 style="margin:0">Blau-Blauer Balken berechnen</h3><div class="seg" role="group" aria-label="Format">${BALKENVORLAGEN.map((p, i) => `<button type="button" data-balken="${i}" aria-pressed="${i === 0}">${esc(p.name)}</button>`).join('')}</div>`,
+    `<h3>Blau-Blauer Balken berechnen</h3><div class="seg" role="group" aria-label="Format">${BALKENVORLAGEN.map((p, i) => `<button type="button" data-balken="${i}" aria-pressed="${i === 0}">${esc(p.name)}</button>`).join('')}</div>`,
     spalten(
       `<div class="grid2" style="--cols:1fr 1fr;gap:16px"><div><label class="l" for="rm-bl">Längste Seite <span id="rm-bu" style="font-weight:400">(${v.einheit})</span></label><input id="rm-bl" type="number" min="1" value="${v.lang}"></div>`
         + `<div><label class="l" for="rm-bw">Balkenbreite</label><input id="rm-bw" type="number" min="1" value="${v.breit}"></div></div>`,

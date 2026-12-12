@@ -62,32 +62,41 @@ const SPALTEN = ['Pylon und Außenanlagen', 'Gebäude, unbeleuchtet'];
 
 const suche: Fund[] = [
   ...farbfunde([...PRIMAER, ...SEKUNDAER, ...ABTOENUNGEN], 'farben'),
-  ...REGELN.map(([reiter, ziel, titel, text]) => ({ reiter, ziel, titel, text })),
+  // Die Logodateien liegen im Markenordner; den Abschnitt lässt der Export weg.
+  ...REGELN.map(([reiter, ziel, titel, text]) => ({ reiter, ziel, titel, text, intern: ziel === 'logodateien' })),
   ...BESCHILDERUNG.flatMap(([k, ...w], i) => w.flatMap((v, j) => (v ? [{ reiter: 'print-messe', ziel: schildId(i, j), titel: `Beschilderung ${k} · ${SPALTEN[j]}`, wert: v }] : []))),
 ];
 
 /** Gestaltung, die nur dieses Board braucht: Hausschriften und die Sonderteile der Reiter. */
 const STIL = `${FONT_FACES}
 .bb{--din:"RM DIN","Noto Sans",system-ui,sans-serif;--meta:"RM Meta","Noto Sans",system-ui,sans-serif}
-.rm-ratio{display:flex;height:56px;border:1px solid var(--line)}
-.rm-ratio div{display:flex;align-items:center;padding:0 12px;white-space:nowrap;overflow:hidden}
+.rm-ratio{display:flex;height:56px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.rm-ratio div{display:flex;align-items:center;padding:0 14px;white-space:nowrap;overflow:hidden}
 .rm-fonts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.rm-fonts .s{font-size:30px;line-height:1.1;margin:8px 0 4px;white-space:nowrap;overflow:hidden}
-.rm-ladder td.s{width:100%;min-width:200px;white-space:normal}
+.rm-fonts .s{font-size:32px;line-height:1.1;margin:10px 0 8px;white-space:nowrap;overflow:hidden}
+.rm-fonts .cap{margin:0}
+.rm-fonts .probe{color:var(--ink2);margin-top:10px;line-height:1.35}
+.rm-fonts .probe:empty{display:none}
+.rm-wahl{margin-bottom:16px}
+.rm-logoskz{display:grid;grid-template-columns:minmax(0,220px) minmax(0,400px);gap:32px;align-items:start;margin-top:24px}
+.rm-logoskz .txt{margin-top:16px}
+.rm-ladder td.s{min-width:200px;white-space:normal}
+.rm-ladder td:nth-child(3){white-space:normal;min-width:180px}
 .rm-ladder .smp{line-height:1.05;color:var(--ink)}
-.rm-hlprev{padding:20px;border:1px solid var(--line);overflow:hidden;background:#fff}
-.rm-hlprev.bild{background:#00406e;border-color:#00406e}
+.rm-hlprev{padding:24px;border-radius:14px;overflow:hidden;background:#fff}
+.rm-hlprev.bild{background:#00406e;margin-top:16px}
 .rm-hl{font-family:var(--din);text-transform:uppercase;font-size:clamp(22px,2.6vw,34px);line-height:1.08;color:#00406e;white-space:nowrap;overflow:hidden}
 .rm-hlprev.bild .rm-hl{color:#fff;white-space:normal}
 .rm-hl b{font-weight:900}.rm-hl span{font-weight:300}
-.rm-knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.rm-claimbox{border:1px solid var(--line);padding:clamp(16px,4vw,40px);display:flex;align-items:flex-end;overflow:hidden}
+.rm-knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.rm-claimbox{border:1px solid var(--line);border-radius:16px;padding:clamp(16px,4vw,40px);display:flex;align-items:flex-end;overflow:hidden}
 .rm-claimtxt{font-family:var(--meta);text-transform:uppercase;letter-spacing:.02em;line-height:1;white-space:nowrap}
 .rm-claimtxt b{color:#007ec1;font-weight:700}.rm-claimtxt span{color:#3e3d40;font-weight:400}
 .rm-claimlogo{flex:none;margin-left:auto}
-.rm-bpv{margin-top:12px;display:grid;height:14px;grid-template-columns:61.8fr 38.2fr}
-.rm-tl{display:flex;flex-wrap:wrap;gap:4px}.rm-tl div{padding:10px 14px;min-width:140px}.rm-tl b{display:block}.rm-tl span{opacity:.85}
+.rm-bpv{margin-top:12px;display:grid;height:14px;border-radius:4px;overflow:hidden;grid-template-columns:61.8fr 38.2fr}
+.rm-tl{display:flex;flex-wrap:wrap;gap:6px}.rm-tl div{padding:12px 16px;min-width:140px;border-radius:12px}.rm-tl b{display:block}.rm-tl span{opacity:.86}
 @media(max-width:1000px){.rm-fonts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.rm-logoskz{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.rm-fonts{grid-template-columns:minmax(0,1fr)}}`;
 
 const board: Board = {

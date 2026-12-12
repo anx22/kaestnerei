@@ -31,17 +31,42 @@ boards/rheinmetall/
 | `farben.ts` | Farbfeld (`gross`, `mittel`, `klein`), Farbstreifen, Formatumschalter, Farbtabelle, Farbexport, Suchfunde für Farben |
 | `kopie.ts` | Kopierknopf (`chip`, `knopf`, `still`), Hinweis am Wert |
 | `logo.ts` | Logo, Bildmarke, Logo in Skizzen, Schutzraumskizze |
-| `layout.ts` | Raster, Abschnitt (`voll`, `halb`, `drittel`, `zwei-drittel`), Umschalter, Kennwerte, Werkzeugrahmen, Spalten, Aufklapper |
+| `layout.ts` | Raster, Abschnitt (`voll`, `halb`, `drittel`, `zwei-drittel`), Umschalter, Kennwerte (`k4`, `wort`), Werkzeugrahmen, Spalten, Aufklapper, Merkkasten |
 | `regeln.ts` | Faktenliste (`liste`, `nummern`, `karten`), Richtig/Falsch-Kacheln, Tabelle, Skizzenrahmen, Skizzenreihe |
-| `ansicht.ts` | Kopf mit Logo, Suche und Reitern; Kopieren, Sprung zu Werten |
+| `ansicht.ts` | Kopf mit Rückweg, Logo, Suche und Reitern; Kopieren, Meldungen, Sprung zu Werten |
+| `bewegung.ts` | Gleiten von Reiter und Schieber, erneutes Abspielen einer Animation, Abfrage reduzierter Bewegung |
+| `html.ts` | Escapen, Zahlenformat, Kontrast und Textfarbe, Icons |
 
 Bausteine erzeugen HTML als Text. Dieselbe Ansicht läuft so im Modul und im Export.
+
+Die Startansicht (`src/start.ts`) zeigt jedes Board als Karte mit Logo, Farbband (`hauptfarben`)
+und Namen. Ab sieben Boards stehen Favoriten und zuletzt geöffnete Boards als eigene Reihen darüber.
+
+## Gestaltung
+
+Die Bausteine tragen die Gestaltung (`bausteine.css`). Ein Board bringt nur CSS für seine
+Sonderteile mit (`stil`).
+
+- Schrift ab 16 px, Abstände im Vierer-Raster, Überschriften in Schwarz.
+- Getönt in Bedienfarbe heißt kopierbar: Farbfelder, Kopierwerte, Kopierknöpfe. Ein Klick
+  kopiert, das Symbol wird zum Haken, die Hülle meldet den Wert.
+- Gefüllt in Bedienfarbe ist allein der aktive Reiter.
+- Neutrale Knöpfe mit Kontur oder grauer Fläche lösen Aktionen aus oder springen: Export,
+  Rückweg, Aufklapper, Sprung aus der Suche.
+- Umschalter sind graue Schienen mit weißem Schieber.
+- Ecken staffeln sich nach Ebene: Eingaben 10 px, Karten 16 px, Werkzeugrahmen 20 px, Reiter
+  und Suche als Pillen.
+- Bewegung meldet zurück und führt: Reiter und Schieber gleiten, Inhalte blenden beim Wechsel
+  ein, Tasten geben beim Drücken nach. Bei reduzierter Bewegung steht sofort der Endzustand.
+- Seltenes steht im Aufklapper (`mehr`). Eine Regel, die nicht untergehen darf, steht im
+  Merkkasten, höchstens einer je Reiter.
 
 ## Regeln für ein Board
 
 - Weißer Grund. Kundenfarben nur in Farbfeldern, Logo und Skizzen.
-- Die Bedienfarbe (`akzent`) stammt aus der Palette des Kunden; was in ihr erscheint, ist klickbar.
-- Häufiges oben, wenig Scrollen, kleine Überschriften.
+- Die Bedienfarbe (`akzent`) stammt aus der Palette des Kunden und markiert Kopierbares und den aktiven Reiter.
+- Häufiges oben, wenig Scrollen, Überschriften klein (20 px).
+- Je Abschnitt eine Aussage. Fließtext nur, wo eine Skizze, eine Zahl oder eine Liste nicht reicht.
 - Nur Werte aus den Vorgaben des Kunden. Keine Seitenzahlen oder Quellen im Board.
 - Widersprechen sich Unterlagen, gilt das CD-Manual; die andere Angabe steht als kurzer Hinweis am Wert.
 
@@ -55,8 +80,9 @@ Bausteine erzeugen HTML als Text. Dieselbe Ansicht läuft so im Modul und im Exp
 `pnpm build` im Modul: `vite build`, danach `build.ts`. Das Skript schreibt
 `dist/modulsuche/brandboards.json` für die Suche der Hülle und baut je Board einen Viewer unter
 `viewer/<kunde>/`. Der Knopf „HTML-Export“ setzt den Viewer zu einer einzelnen Datei
-zusammen, die offline läuft und nur dieses Board enthält. Interne Angaben (Hinweise an
-Werten, Pfade im Markenordner) lässt der Export weg.
+zusammen, die offline läuft und nur dieses Board enthält. Interne Hinweise an Werten zeigt
+und findet der Export nicht. Was im Code hinter `EXPORT_BAU` steht, etwa die Pfade im
+Markenordner, fehlt schon in der Datei.
 
 ## Speicher
 

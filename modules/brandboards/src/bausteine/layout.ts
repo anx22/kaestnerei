@@ -1,4 +1,4 @@
-import { esc, inline } from './html.ts';
+import { esc, ICON_INFO, inline } from './html.ts';
 
 /**
  * Raster und Rahmen. Ein Reiter ist ein `raster` aus `abschnitt`en; ein Abschnitt
@@ -12,7 +12,7 @@ export type AbschnittOpt = { untertitel?: string; breite?: 'voll' | 'halb' | 'dr
 export const raster = (...teile: string[]) => `<div class="bgrid">${teile.join('')}</div>`;
 
 export const abschnitt = (titel: string, inhalt: string, o: AbschnittOpt = {}) =>
-  `<section class="blk w-${o.breite ?? 'voll'}"${o.id ? ` data-wert="${esc(o.id)}"` : ''}>${titel ? `<h3>${esc(titel)}${o.untertitel ? ` <span>· ${esc(o.untertitel)}</span>` : ''}</h3>` : ''}${inhalt}${o.hinweis ? `<p class="cap">${inline(o.hinweis)}</p>` : ''}</section>`;
+  `<section class="blk w-${o.breite ?? 'voll'}"${o.id ? ` data-wert="${esc(o.id)}"` : ''}>${titel ? `<h3>${esc(titel)}${o.untertitel ? ` <span>${esc(o.untertitel)}</span>` : ''}</h3>` : ''}${inhalt}${o.hinweis ? `<p class="cap">${inline(o.hinweis)}</p>` : ''}</section>`;
 
 /** Umschalter (Segmente). `name` ist der Schlüssel in der Adresse, etwa `?logo=din-a3`. */
 export const umschalter = (name: string, aria: string, optionen: Array<[id: string, titel: string]>, aktiv: string) =>
@@ -32,3 +32,6 @@ export const spalten = (links: string, rechts: string, verhaeltnis = '1fr 1fr') 
 export const mehr = (titel: string, inhalt: string) => `<details class="mehr"><summary>${esc(titel)}</summary><div>${inhalt}</div></details>`;
 
 export const absatz = (t: string, klasse = 'cap') => `<p class="${klasse}">${inline(t)}</p>`;
+
+/** Merkkasten für eine Regel, die nicht untergehen darf, etwa eine nötige Freigabe. Sparsam einsetzen. */
+export const merkkasten = (t: string) => `<div class="notiz">${ICON_INFO}<p>${inline(t)}</p></div>`;
