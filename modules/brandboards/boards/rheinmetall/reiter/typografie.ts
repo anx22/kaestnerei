@@ -1,6 +1,6 @@
-import { esc, nf } from '../../../src/bausteine/html.ts';
+import { esc, ICON_KOPIE, nf } from '../../../src/bausteine/html.ts';
 import { kopie } from '../../../src/bausteine/kopie.ts';
-import { abschnitt, absatz, raster, spalten, umschalter, werkzeug } from '../../../src/bausteine/layout.ts';
+import { abschnitt, absatz, mehr, raster, spalten, umschalter, werkzeug } from '../../../src/bausteine/layout.ts';
 import { fakten } from '../../../src/bausteine/regeln.ts';
 import type { Reiter } from '../../../src/board.ts';
 import { ELEMENTE, GROESSEN, SCHRIFTEN } from '../daten.ts';
@@ -10,21 +10,21 @@ const formatId = (k: string) => k.toLowerCase().replace(/\s+/g, '-');
 
 const schriftkarten = () => `<div class="rm-fonts">${SCHRIFTEN.map((f) => `<div class="karte"><b>${esc(f.name)}</b>`
   + `<div class="s" style="font-family:${esc(f.familie)},var(--sans)">${f.gewichte.map((w) => `<span style="font-weight:${w}">Aa12</span>`).join(' ')}</div>`
-  + `<div>${esc(f.rolle)}</div><div class="cap" style="margin:2px 0 0">${esc(f.schnitte)}</div>${f.probe ? `<span class="tag" data-probe="${esc(f.probe)}">wird geprüft …</span>` : ''}</div>`).join('')}</div>`;
+  + `<div>${esc(f.rolle)}</div><div class="cap">${esc(f.schnitte)}</div>${f.probe ? `<div class="probe intern" data-probe="${esc(f.probe)}"></div>` : ''}</div>`).join('')}</div>`;
 
 function leiter(format: string) {
   const r = GROESSEN[format]!, mx = Math.max(...r.map((x) => x[0]));
-  return `<div class="scroll"><table class="rm-ladder"><thead><tr><th>Element</th><th>Schrift</th><th>Größe / ZAB</th><th>Muster (relativ)</th></tr></thead><tbody>${ELEMENTE.map((e, i) => {
+  return `<div class="scroll"><table class="rm-ladder"><thead><tr><th>Element</th><th>Größe / Zeilenabstand</th><th>Schrift</th><th>Muster (relativ)</th></tr></thead><tbody>${ELEMENTE.map((e, i) => {
     const [pt, zab] = r[i]!, px = Math.max(12, (pt / mx) * 30), t = `${nf(pt)} / ${nf(zab)} pt`;
     const muster = e.headline ? '<b style="font-weight:900">Kommunikative</b> <span style="font-weight:300">Headline</span>' : 'Corporate Design';
-    return `<tr><th scope="row">${esc(e.name)}</th><td>${esc(e.schrift)}</td><td>${kopie(t, e.name)}</td><td class="s"><div class="smp" aria-hidden="true" style="font-size:${px}px;font-weight:${e.gewicht};font-family:${e.headline ? 'var(--din)' : 'var(--meta)'};${e.versal ? 'text-transform:uppercase;' : ''}${e.headline ? 'color:#00406e' : ''}">${muster}</div></td></tr>`;
+    return `<tr><th scope="row">${esc(e.name)}</th><td>${kopie(t, e.name)}</td><td>${esc(e.schrift)}</td><td class="s"><div class="smp" aria-hidden="true" style="font-size:${px}px;font-weight:${e.gewicht};font-family:${e.headline ? 'var(--din)' : 'var(--meta)'};${e.versal ? 'text-transform:uppercase;' : ''}${e.headline ? 'color:#00406e' : ''}">${muster}</div></td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 
 const HL_START = 'Taking responsibility';
 
 const headlineWerkzeug = () => werkzeug(
-  `<h3 style="margin:0">Kommunikative Headline testen</h3><button type="button" class="btn" id="rm-hlcopy" data-copy="${esc(HL_START.toUpperCase())}" data-label="Headline">Headline kopieren</button>`,
+  `<h3>Kommunikative Headline testen</h3><button type="button" class="btn" id="rm-hlcopy" data-copy="${esc(HL_START.toUpperCase())}" data-label="Headline">${ICON_KOPIE}Headline kopieren</button>`,
   spalten(
     `<div class="f"><label class="l" for="rm-hlt">Text</label><input id="rm-hlt" type="text" value="${esc(HL_START)}"></div>`
       + '<div class="f"><span class="l" id="rm-hlsl">Black am</span><div class="seg" role="group" aria-labelledby="rm-hlsl"><button type="button" data-seite="anfang" aria-pressed="true">Anfang</button><button type="button" data-seite="ende" aria-pressed="false">Ende</button></div></div>'
@@ -35,7 +35,7 @@ const headlineWerkzeug = () => werkzeug(
         { titel: 'Optional:', text: 'nur wenn Aufmerksamkeit gebraucht wird' },
       ]),
     `<div class="rm-hlprev"><div class="rm-hl" id="rm-hlA"></div></div>${absatz('Im Text: einzeilig, nie umbrochen, RM Dunkelblau. Wortmenge danach wählen.')}`
-      + `<div class="rm-hlprev bild" style="margin-top:12px"><div class="rm-hl" id="rm-hlB"></div></div>${absatz('Im Bild: meist Weiß, frei platziert, umbrechen erlaubt.')}<div class="warn" id="rm-hlwarn" role="status"></div>`,
+      + `<div class="rm-hlprev bild"><div class="rm-hl" id="rm-hlB"></div></div>${absatz('Im Bild: meist Weiß, frei platziert, umbrechen erlaubt.')}<div class="warn" id="rm-hlwarn" role="status"></div>`,
   ),
 );
 
@@ -48,13 +48,14 @@ export const typografie: Reiter = {
     return raster(
       abschnitt('', schriftkarten(), { id: 'schriften', hinweis: 'Immer Versalziffern (Lining figures), nie Mediävalziffern. FF Meta Pro und FF DIN Pro sind lizenzpflichtig und nur für Unternehmenspublikationen freigegeben.' }),
       abschnitt('', werkzeug(
-        `<h3 style="margin:0">Schriftgrößen</h3>${umschalter('groesse', 'Format', Object.keys(GROESSEN).map((k) => [formatId(k), k.replace('DIN ', '')] as [string, string]), formatId(format))}`,
-        leiter(format) + fakten([
-          { titel: 'Titel / Headline', text: 'in Black 70 %, alle anderen Elemente Black 100 %.' },
-          { titel: 'Auszeichnung', text: 'im Text: Meta Pro Bold Versal, auch in RM Mittelblau.' },
-          { titel: 'A4-Details:', text: 'Einlesetext Bold 9,5 / 13 pt · Zitate Normal Italic 9,5 / 13 pt · Bildunterschrift Bold / Normal 7 / 9 pt · Fußnoten Normal Italic 7 / 9 pt · alternative Copytext-Größe 8 / 9 pt.' },
-          { titel: 'Aufzählungspunkte', text: 'in RM Mittelblau.' },
-        ]) + absatz('ZAB = Zeilenabstand. A4 gilt auch für US Letter. Sonderformate (A5, DIN lang, A6, A7) behalten bis auf den Titel die Größen von DIN A4.'),
+        `<h3>Schriftgrößen</h3>${umschalter('groesse', 'Format', Object.keys(GROESSEN).map((k) => [formatId(k), k.replace('DIN ', '')] as [string, string]), formatId(format))}`,
+        leiter(format) + absatz('A4 gilt auch für US Letter. Sonderformate (A5, DIN lang, A6, A7) behalten bis auf den Titel die Größen von DIN A4.')
+          + mehr('Weitere Regeln zu den Schriftgrößen', fakten([
+            { titel: 'Titel / Headline', text: 'in Black 70 %, alle anderen Elemente Black 100 %.' },
+            { titel: 'Auszeichnung', text: 'im Text: Meta Pro Bold Versal, auch in RM Mittelblau.' },
+            { titel: 'A4-Details:', text: 'Einlesetext Bold 9,5 / 13 pt · Zitate Normal Italic 9,5 / 13 pt · Bildunterschrift Bold / Normal 7 / 9 pt · Fußnoten Normal Italic 7 / 9 pt · alternative Copytext-Größe 8 / 9 pt.' },
+            { titel: 'Aufzählungspunkte', text: 'in RM Mittelblau.' },
+          ])),
       ), { id: 'groessen' }),
       abschnitt('', headlineWerkzeug(), { id: 'headline' }),
     );
@@ -62,9 +63,9 @@ export const typografie: Reiter = {
   mount(el) {
     // Hausschriften: prüfen, ob sie lokal installiert sind.
     for (const t of el.querySelectorAll<HTMLElement>('[data-probe]')) {
-      const nein = () => { t.textContent = 'nicht installiert, Vorschau in Ersatzschrift'; };
+      const nein = () => { t.textContent = 'Nicht installiert, Vorschau in Ersatzschrift.'; };
       if (!document.fonts) { nein(); continue; }
-      document.fonts.load(t.dataset.probe!).then((r) => { if (r.length) { t.className = 'tag ok'; t.textContent = 'lokal installiert'; } else nein(); }).catch(nein);
+      document.fonts.load(t.dataset.probe!).then((r) => { if (!r.length) nein(); }).catch(nein);
     }
 
     const txt = el.querySelector<HTMLInputElement>('#rm-hlt'), n = el.querySelector<HTMLInputElement>('#rm-hln');

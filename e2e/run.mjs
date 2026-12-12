@@ -199,14 +199,17 @@ try {
   const modOrigin = new URL(await page.getAttribute('iframe[title="Brandboards"]', 'src')).origin;
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: modOrigin });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
-  await bb.locator('.zeile[data-pfad="/rheinmetall"]').click({ timeout: 10000 });
+  await bb.locator('.bk[data-pfad="/rheinmetall"] svg').waitFor({ timeout: 10000 });
+  ok((await bb.locator('.bk[data-pfad="/rheinmetall"] .bname').textContent()) === 'Rheinmetall', 'Übersicht zeigt Rheinmetall als Karte mit Logo und Namen');
+  await shot('brandboard-uebersicht');
+  await bb.locator('.bk[data-pfad="/rheinmetall"]').click();
   await bb.locator('[data-reiter="farben"][aria-current=page]').waitFor();
   await page.waitForFunction(() => location.pathname === '/werkzeug/brandboards/rheinmetall/farben', null, { timeout: 5000 });
   ok(true, 'Board Rheinmetall öffnet, Adresse zeigt Board und Reiter');
   await bb.locator('[data-format="RAL"]').click();
   await bb.locator('button.chip[data-wert="mittelblau"]').click();
-  await bb.locator('.toast.show').waitFor();
-  ok((await bb.locator('.toast').textContent()).includes('RAL 5015'), 'RM Mittelblau als RAL 5015 kopiert (Meldung)');
+  await page.waitForSelector('.toasts .toast >> text=RAL 5015', { timeout: 5000 });
+  ok(true, 'RM Mittelblau als RAL 5015 kopiert (Meldung der Hülle)');
   const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => null);
   ok(clip === null || clip === 'RAL 5015', `Zwischenablage: ${clip ?? 'nicht lesbar'}`);
   ok(page.url().includes('format=RAL'), 'Kopierformat steht in der Adresse');
@@ -222,6 +225,11 @@ try {
   await page.waitForFunction(() => location.search.includes('logo=din-a4'));
   ok(true, 'Formatwahl im Logo-Reiter steht in der Adresse');
   await shot('brandboard-logo');
+  // Suche im Board: die ganze Trefferzeile springt zum Fund
+  await bb.locator('.bsearch input').fill('papier');
+  await bb.locator('.results .hit').first().click({ position: { x: 24, y: 24 } });
+  await bb.locator('[data-reiter="print-messe"][aria-current=page]').waitFor({ timeout: 5000 });
+  ok(true, 'Suche im Board springt per Klick auf die Zeile in den Reiter');
   // Suche der Hülle springt zum Wert
   await page.click('.search input[type=search]');
   await page.keyboard.type('5015');
@@ -244,6 +252,7 @@ try {
   await ex.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
   await ex.goto(`file://${datei}`);
   await ex.waitForSelector('button.chip[data-wert="mittelblau"]');
+  ok(await ex.locator('.wn:visible, .wh:visible, .intern:visible').count() === 0, 'Export blendet interne Hinweise aus');
   await ex.click('[data-reiter="logo"]');
   ok((await ex.textContent('.kv')).includes('50 mm') && exErr.length === 0, 'Export läuft offline, mit Reitern und Rechnern');
   await ex.close();

@@ -7,6 +7,7 @@ import { LOGOFORMATE } from '../modules/brandboards/boards/rheinmetall/daten.ts'
 import { logoZeilen } from '../modules/brandboards/boards/rheinmetall/reiter/logo.ts';
 import { balken, claimbreite, headline, logoMasse } from '../modules/brandboards/boards/rheinmetall/rechner.ts';
 import { farbexport } from '../modules/brandboards/src/bausteine/farben.ts';
+import { kontrast, schriftAuf, textfarbe } from '../modules/brandboards/src/bausteine/html.ts';
 import { finde, fundPfad } from '../modules/brandboards/src/bausteine/suche.ts';
 import type { Ctx } from '../modules/brandboards/src/board.ts';
 import { exportSeite } from '../modules/brandboards/src/export.ts';
@@ -88,6 +89,13 @@ describe('Rheinmetall: Board', () => {
   it('Export lässt interne Angaben weg', () => {
     expect(rheinmetall.reiter[1]!.html({ ...ctx(), export: true })).not.toContain('X:\\');
     expect(rheinmetall.reiter[1]!.html(ctx())).toContain('X:\\');
+  });
+  it('Schrift auf Farbfeldern und Bedienfarbe halten 4,5:1', () => {
+    for (const f of rheinmetall.farben ?? []) {
+      const hex = f.werte.HEX;
+      if (hex) expect(kontrast(hex, schriftAuf(hex)), f.name).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(kontrast(textfarbe(rheinmetall.akzent), '#ffffff')).toBeGreaterThanOrEqual(4.5);
   });
   it('Farbexport als CSS-Variablen', () => {
     expect(farbexport('css', rheinmetall.farben!, rheinmetall.formate, 'HEX')).toContain('--rm-mittelblau: #007ec1;');

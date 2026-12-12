@@ -1,6 +1,6 @@
 import { esc, nf } from '../../../src/bausteine/html.ts';
 import { kopie } from '../../../src/bausteine/kopie.ts';
-import { abschnitt, absatz, kennwerte, mehr, raster, spalten, umschalter, werkzeug } from '../../../src/bausteine/layout.ts';
+import { abschnitt, absatz, kennwerte, mehr, merkkasten, raster, spalten, umschalter, werkzeug } from '../../../src/bausteine/layout.ts';
 import { logo, schutzraumSkizze } from '../../../src/bausteine/logo.ts';
 import { fakten, richtigFalsch, skizze, tabelle } from '../../../src/bausteine/regeln.ts';
 import type { Logo, Reiter } from '../../../src/board.ts';
@@ -51,28 +51,24 @@ export const logoReiter: Reiter = {
     const f = LOGOFORMATE.find((x) => x.id === id) ?? null;
     const seite = f
       ? sk.seite(f.name, f.seite[0], f.seite[1], f.logo, f.claim, f.rand[0], f.rand[1], f.rand[2], f.zweizeilig)
-      : '<svg viewBox="0 0 100 141" role="img" aria-label="Eigene Breite ohne Seitenformat"><rect x=".5" y=".5" width="99" height="140" fill="#fff" stroke="#c9ced6" stroke-dasharray="3 3"/></svg>';
-    const eingabe = f ? '' : '<div class="f"><label class="l" for="rm-lw">Logobreite in mm</label><input id="rm-lw" type="number" min="5" max="5000" value="50" aria-describedby="rm-lwerr"><div class="warn" id="rm-lwerr" role="status"></div></div>';
+      : '<svg viewBox="0 0 100 141" role="img" aria-label="Eigene Breite ohne Seitenformat"><rect x=".5" y=".5" width="99" height="140" fill="#fff" stroke="#c6c6c6" stroke-dasharray="3 3"/></svg>';
+    const eingabe = f ? '' : '<div class="f" style="max-width:240px"><label class="l" for="rm-lw">Logobreite in mm</label><input id="rm-lw" type="number" min="5" max="5000" value="50" aria-describedby="rm-lwerr"><div class="warn" id="rm-lwerr" role="status"></div></div>';
     const tool = werkzeug(
-      umschalter('logo', 'Format', [...LOGOFORMATE.map((x) => [x.id, x.name] as [string, string]), [EIGEN, 'Eigene Breite']], f ? f.id : EIGEN)
-        + kopie(LOGO_SVG, 'SVG-Code', { variante: 'knopf', anzeige: 'SVG-Code kopieren', id: 'logo-svg' }),
-      spalten(
-        `${eingabe}<div class="rm-lout">${kennwerte(logoZeilen(f, 50))}</div>${absatz(notiz(f))}`,
-        `<div class="grid2" style="--cols:1fr 1fr;gap:16px;align-items:end"><div>${skizze(seite, 'Position: unten rechts als Abbinder, Claim links auf gleicher Grundlinie.', { maxBreite: 340 })}</div>`
-          + `<div>${skizze(schutzraumSkizze(L, SCHUTZRAUM), '**– – –** optimal · **·····** minimal. Seitlich 20 / 10 % der Logobreite, Höhe ab der Grundlinie (rot): oben 40 / 30 %, unten 25 / 15 %.', { maxBreite: 340 })}</div></div>`,
-      ),
+      `<h3>Logo im Format</h3>${kopie(LOGO_SVG, 'SVG-Code', { variante: 'knopf', anzeige: 'SVG-Code kopieren', id: 'logo-svg' })}`,
+      `<div class="rm-wahl">${umschalter('logo', 'Format', [...LOGOFORMATE.map((x) => [x.id, x.name] as [string, string]), [EIGEN, 'Eigene Breite']], f ? f.id : EIGEN)}</div>`
+        + `${eingabe}<div class="rm-lout">${kennwerte(logoZeilen(f, 50), 'k4')}</div>`
+        + `<div class="rm-logoskz"><div>${skizze(seite, 'Position: unten rechts als Abbinder, Claim links auf gleicher Grundlinie.', { maxBreite: 220 })}</div>`
+        + `<div>${skizze(schutzraumSkizze(L, SCHUTZRAUM), '**– – –** optimal · **·····** minimal. Seitlich 20 / 10 % der Logobreite, Höhe ab der Grundlinie (rot): oben 40 / 30 %, unten 25 / 15 %.', { maxBreite: 400 })}`
+        + `${absatz(notiz(f), 'txt sec')}</div></div>`,
     );
     return raster(
       abschnitt('', tool, { id: 'logo-format' }),
       abschnitt('Richtig und falsch', kacheln(L), { id: 'richtig-falsch' }),
-      abschnitt('', fakten([
+      abschnitt('Varianten', fakten([
         { titel: 'Farbig', text: 'Standard, bevorzugt auf hellem Grund.' },
         { titel: 'Lineart', text: 'Wenn Farbe nicht geht, etwa auf Werbemitteln und Produkten. Negativ auf dunklen Blau- und Grautönen der Palette.' },
         { titel: 'Graustufen', text: 'Nur in Druckwerken ohne Farbdruck: 30, 70, 90 % Schwarz.' },
-      ], 'karten'), {
-        id: 'varianten',
-        hinweis: 'Freigabe durch das Corporate Design-Team (Rheinmetall Corporate Communications) nötig für: Joint-Venture-Logos, Bildmarke allein, Logo auf mehrfarbigen Gründen oder Bildern. Bei Lineart auf Bildern ist das Manual uneinheitlich, im Zweifel anfragen. Auf Beschilderung kein gestürztes oder vertikales Logo.',
-      }),
+      ], 'karten') + merkkasten('**Freigabe durch das Corporate Design-Team** (Rheinmetall Corporate Communications) nötig für Joint-Venture-Logos, die Bildmarke allein und das Logo auf mehrfarbigen Gründen oder Bildern. Bei Lineart auf Bildern ist das Manual uneinheitlich, im Zweifel anfragen. Auf Beschilderung kein gestürztes oder vertikales Logo.'), { id: 'varianten' }),
       exp ? '' : abschnitt('', mehr('Logodateien im Markenordner', tabelle(null, LOGODATEIEN.map(([d, t]) => [t, kopie(LOGOORDNER + d.split(' / ')[0]!, 'Pfad', { anzeige: d })]), { html: true })), { id: 'logodateien' }),
     );
   },
@@ -84,7 +80,7 @@ export const logoReiter: Reiter = {
       const roh = Number(input.value), falsch = !(roh >= 5 && roh <= 5000);
       input.setAttribute('aria-invalid', String(falsch));
       err.textContent = falsch ? 'Bitte eine Breite zwischen 5 und 5000 mm eingeben.' : '';
-      out.innerHTML = kennwerte(logoZeilen(null, Math.min(5000, Math.max(5, roh || 50))));
+      out.innerHTML = kennwerte(logoZeilen(null, Math.min(5000, Math.max(5, roh || 50))), 'k4');
     });
   },
 };
