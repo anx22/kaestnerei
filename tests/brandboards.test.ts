@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import rheinmetall from '../modules/brandboards/boards/rheinmetall/index.ts';
-import { LOGOFORMATE } from '../modules/brandboards/boards/rheinmetall/daten.ts';
+import { ABTOENUNGEN, LOGOFORMATE } from '../modules/brandboards/boards/rheinmetall/daten.ts';
 import { logoZeilen } from '../modules/brandboards/boards/rheinmetall/reiter/logo.ts';
 import { balken, claimbreite, headline, logoMasse } from '../modules/brandboards/boards/rheinmetall/rechner.ts';
-import { farbexport } from '../modules/brandboards/src/bausteine/farben.ts';
-import { kontrast, schriftAuf, textfarbe } from '../modules/brandboards/src/bausteine/html.ts';
+import { farbexport, farbfeld, flaeche } from '../modules/brandboards/src/bausteine/farben.ts';
+import { inline, kontrast, schriftAuf, textfarbe, TOENUNG, toenung } from '../modules/brandboards/src/bausteine/html.ts';
 import { finde, fundPfad } from '../modules/brandboards/src/bausteine/suche.ts';
 import type { Ctx } from '../modules/brandboards/src/board.ts';
 import { exportSeite } from '../modules/brandboards/src/export.ts';
@@ -67,6 +67,13 @@ describe('Rheinmetall: Board', () => {
       if (f.ziel) expect(html.get(f.reiter), `${f.titel}: Ziel ${f.ziel}`).toContain(`data-wert="${f.ziel}"`);
     }
   });
+  it('Export: jeder Sucheintrag, den er kennt, hat dort sein Sprungziel', () => {
+    const html = new Map(rheinmetall.reiter.map((r) => [r.id, r.html({ ...ctx(), export: true })]));
+    for (const f of rheinmetall.suche.filter((x) => !x.intern)) {
+      if (f.ziel) expect(html.get(f.reiter), `${f.titel}: Ziel ${f.ziel}`).toContain(`data-wert="${f.ziel}"`);
+    }
+    expect(rheinmetall.suche.some((f) => f.intern)).toBe(true);
+  });
   it('jede Logo-Formatwahl rendert', () => {
     for (const id of [...LOGOFORMATE.map((f) => f.id), 'eigene-breite']) expect(rheinmetall.reiter[1]!.html(ctx({ logo: id }))).toContain('Logobreite');
   });
@@ -90,12 +97,28 @@ describe('Rheinmetall: Board', () => {
     expect(rheinmetall.reiter[1]!.html({ ...ctx(), export: true })).not.toContain('X:\\');
     expect(rheinmetall.reiter[1]!.html(ctx())).toContain('X:\\');
   });
-  it('Schrift auf Farbfeldern und Bedienfarbe halten 4,5:1', () => {
-    for (const f of rheinmetall.farben ?? []) {
-      const hex = f.werte.HEX;
-      if (hex) expect(kontrast(hex, schriftAuf(hex)), f.name).toBeGreaterThanOrEqual(4.5);
+  it('Schrift auf jedem Farbfeld hält 4,5:1', () => {
+    for (const f of [...(rheinmetall.farben ?? []), ...ABTOENUNGEN]) {
+      expect(kontrast(flaeche(f), schriftAuf(flaeche(f))), f.name).toBeGreaterThanOrEqual(4.5);
     }
-    expect(kontrast(textfarbe(rheinmetall.akzent), '#ffffff')).toBeGreaterThanOrEqual(4.5);
+  });
+  it('Bedienfarbe hält als Text 4,5:1 auf Weiß und auf ihren getönten Flächen, auch bei Rot, Grün und Gelb', () => {
+    for (const akzent of [rheinmetall.akzent, '#E2001A', '#00A651', '#F7A800', '#FFCC00']) {
+      const t = textfarbe(akzent);
+      for (const grund of ['#ffffff', toenung(akzent, TOENUNG.ruhe), toenung(akzent, TOENUNG.zeiger)]) {
+        expect(kontrast(t, grund), `${akzent} auf ${grund}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+  it('Hinweis am Farbfeld steht als Beschreibung am Knopf, nicht in seinem Namen', () => {
+    const feld = farbfeld(rheinmetall.farben![0]!, 'HEX', 'gross');
+    expect(feld).toContain('aria-label="RM Mittelblau: HEX #007EC1 kopieren"');
+    expect(feld).toContain('aria-describedby="hinweis-mittelblau"');
+    expect(feld).toContain('id="hinweis-mittelblau"');
+  });
+  it('Fließtext hält Zahl und Einheit zusammen und lässt Wörter in Ruhe', () => {
+    expect(inline('oben 40 / 30 %, 2 s, 13 pt')).toBe('oben 40 / 30\u00a0%, 2\u00a0s, 13\u00a0pt');
+    expect(inline('3 Kästen, 2 sehr')).toBe('3 Kästen, 2 sehr');
   });
   it('Farbexport als CSS-Variablen', () => {
     expect(farbexport('css', rheinmetall.farben!, rheinmetall.formate, 'HEX')).toContain('--rm-mittelblau: #007ec1;');

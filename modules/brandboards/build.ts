@@ -28,7 +28,7 @@ const index = boards.flatMap((b) => [
     titel: f.titel,
     unter: `${b.name} · ${b.reiter.find((r) => r.id === f.reiter)?.titel ?? f.reiter}`,
     ...(f.wert ? { wert: f.wert } : {}),
-    ...(f.text ? { text: f.text } : {}),
+    ...(f.text || f.hinweis ? { text: `${f.text ?? ''} ${f.hinweis ?? ''}`.trim() } : {}),
     ...(f.farbe ? { farbe: f.farbe } : {}),
     pfad: fundPfad(b.slug, f),
   })),
@@ -43,6 +43,7 @@ for (const o of ordner) {
     configFile: false,
     logLevel: 'warn',
     root: hier,
+    define: { __BB_EXPORT__: 'true' },
     resolve: { alias: { '@board': join(hier, 'boards', o, 'index.ts') } },
     build: {
       outDir: join(ziel, 'viewer', o),

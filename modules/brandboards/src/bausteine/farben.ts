@@ -34,8 +34,8 @@ export function farbfeld(f: Farbe, format: string, variante: FarbVariante = 'mit
   const us = f.verwendung ? `<span class="us">${esc(f.verwendung)}</span>` : '';
   if (!v) return `<div class="chip dis v-${variante}" style="${style}" data-wert="${esc(f.id)}"><span class="nm">${esc(f.name)}</span><span class="val leer">kein ${esc(format)}-Wert</span>${f.nur ? `<span class="us">${esc(f.nur)}</span>` : ''}</div>`;
   const h = f.hinweise?.[format];
-  return `<button type="button" class="chip v-${variante}" style="${style}" data-copy="${esc(v)}" data-label="${esc(f.name)} ${esc(format)}" data-wert="${esc(f.id)}" aria-label="${esc(f.name)}: ${esc(format)} ${esc(v)} kopieren${h ? `. Hinweis: ${esc(h)}` : ''}">`
-    + `<span class="ico">${ICON_KOPIE}</span><span class="nm">${esc(f.name)}</span><span class="val">${esc(v)}</span>${variante === 'gross' ? us : ''}${h ? `<span class="wn">${ICON_WARN}<span>${esc(h)}</span></span>` : ''}</button>`;
+  return `<button type="button" class="chip v-${variante}" style="${style}" data-copy="${esc(v)}" data-label="${esc(f.name)} ${esc(format)}" data-wert="${esc(f.id)}" aria-label="${esc(f.name)}: ${esc(format)} ${esc(v)} kopieren"${h ? ` aria-describedby="hinweis-${esc(f.id)}"` : ''}>`
+    + `<span class="ico">${ICON_KOPIE}</span><span class="nm">${esc(f.name)}</span><span class="val">${esc(v)}</span>${variante === 'gross' ? us : ''}${h ? `<span class="wn" id="hinweis-${esc(f.id)}">${ICON_WARN}<span>${esc(h)}</span></span>` : ''}</button>`;
 }
 
 /** Farben nebeneinander über die volle Breite. `spalten` bestimmt die Reihe auf breiten Bildschirmen. */
@@ -64,5 +64,5 @@ export const farbexportKnoepfe = () => `<div class="exp">${([['css', 'CSS-Variab
 
 /** Suchindex für Farben: ein Fund je Farbe und Format, Sprung stellt das Format um. */
 export const farbfunde = (farben: Farbe[], reiter: string): Fund[] => farben.flatMap((f) => Object.entries(f.werte).map(([fmt, v]) => ({
-  titel: f.name, wert: v, text: `${fmt} ${f.verwendung ?? ''} ${f.hinweise?.[fmt] ?? ''}`, reiter, ziel: f.id, format: fmt, farbe: flaeche(f),
+  titel: f.name, wert: v, text: `${fmt} ${f.verwendung ?? ''}`.trim(), hinweis: f.hinweise?.[fmt], reiter, ziel: f.id, format: fmt, farbe: flaeche(f),
 })));

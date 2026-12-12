@@ -2,7 +2,7 @@
 // Aufruf: E2E_URL=http://localhost:3000 SETUP_CODE=… node e2e/run.mjs
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
 const BASE = process.env.E2E_URL ?? 'http://localhost:3000';
@@ -226,10 +226,14 @@ try {
   ok(true, 'Formatwahl im Logo-Reiter steht in der Adresse');
   await shot('brandboard-logo');
   // Suche im Board: die ganze Trefferzeile springt zum Fund
-  await bb.locator('.bsearch input').fill('papier');
+  await bb.locator('.bsearch input').fill('beschilderung');
   await bb.locator('.results .hit').first().click({ position: { x: 24, y: 24 } });
   await bb.locator('[data-reiter="print-messe"][aria-current=page]').waitFor({ timeout: 5000 });
   ok(true, 'Suche im Board springt per Klick auf die Zeile in den Reiter');
+  // Die Hülle zieht die Höhe des Rahmens nach; danach muss das Sprungziel im Fenster stehen.
+  await page.waitForTimeout(900);
+  const zielbox = await bb.locator('.ziel').first().boundingBox();
+  ok(!!zielbox && zielbox.y >= 0 && zielbox.y < page.viewportSize().height - 40, `Sprungziel steht im sichtbaren Bereich (y ${Math.round(zielbox?.y ?? -1)})`);
   // Suche der Hülle springt zum Wert
   await page.click('.search input[type=search]');
   await page.keyboard.type('5015');
@@ -252,7 +256,13 @@ try {
   await ex.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
   await ex.goto(`file://${datei}`);
   await ex.waitForSelector('button.chip[data-wert="mittelblau"]');
-  ok(await ex.locator('.wn:visible, .wh:visible, .intern:visible').count() === 0, 'Export blendet interne Hinweise aus');
+  ok(await ex.locator('.wn, .wh, .intern').count() === 0, 'Export enthält keine internen Hinweise im Dokument');
+  ok(!readFileSync(datei, 'utf8').includes('_Brand_Rheinmetall'), 'Exportdatei enthält keinen Pfad aus dem Markenordner');
+  await ex.fill('.bsearch input', 'farbtafel');
+  await ex.waitForSelector('.results');
+  ok(await ex.locator('.results .hit').count() === 0, 'Export findet interne Hinweise nicht');
+  await ex.fill('.bsearch input', '');
+  await ex.waitForSelector('button.chip[data-wert="mittelblau"]');
   await ex.click('[data-reiter="logo"]');
   ok((await ex.textContent('.kv')).includes('50 mm') && exErr.length === 0, 'Export läuft offline, mit Reitern und Rechnern');
   await ex.close();

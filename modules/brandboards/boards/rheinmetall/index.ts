@@ -62,7 +62,8 @@ const SPALTEN = ['Pylon und Außenanlagen', 'Gebäude, unbeleuchtet'];
 
 const suche: Fund[] = [
   ...farbfunde([...PRIMAER, ...SEKUNDAER, ...ABTOENUNGEN], 'farben'),
-  ...REGELN.map(([reiter, ziel, titel, text]) => ({ reiter, ziel, titel, text })),
+  // Die Logodateien liegen im Markenordner; den Abschnitt lässt der Export weg.
+  ...REGELN.map(([reiter, ziel, titel, text]) => ({ reiter, ziel, titel, text, intern: ziel === 'logodateien' })),
   ...BESCHILDERUNG.flatMap(([k, ...w], i) => w.flatMap((v, j) => (v ? [{ reiter: 'print-messe', ziel: schildId(i, j), titel: `Beschilderung ${k} · ${SPALTEN[j]}`, wert: v }] : []))),
 ];
 

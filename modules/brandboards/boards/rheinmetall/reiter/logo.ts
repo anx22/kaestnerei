@@ -3,7 +3,7 @@ import { kopie } from '../../../src/bausteine/kopie.ts';
 import { abschnitt, absatz, kennwerte, mehr, merkkasten, raster, spalten, umschalter, werkzeug } from '../../../src/bausteine/layout.ts';
 import { logo, schutzraumSkizze } from '../../../src/bausteine/logo.ts';
 import { fakten, richtigFalsch, skizze, tabelle } from '../../../src/bausteine/regeln.ts';
-import type { Logo, Reiter } from '../../../src/board.ts';
+import { EXPORT_BAU, type Logo, type Reiter } from '../../../src/board.ts';
 import { LOGODATEIEN, LOGOFORMATE, LOGOORDNER, type Seitenformat } from '../daten.ts';
 import { LOGO_SVG } from '../logo-svg.ts';
 import { claimbreite, logoMasse, SCHUTZRAUM } from '../rechner.ts';
@@ -69,7 +69,7 @@ export const logoReiter: Reiter = {
         { titel: 'Lineart', text: 'Wenn Farbe nicht geht, etwa auf Werbemitteln und Produkten. Negativ auf dunklen Blau- und Grautönen der Palette.' },
         { titel: 'Graustufen', text: 'Nur in Druckwerken ohne Farbdruck: 30, 70, 90 % Schwarz.' },
       ], 'karten') + merkkasten('**Freigabe durch das Corporate Design-Team** (Rheinmetall Corporate Communications) nötig für Joint-Venture-Logos, die Bildmarke allein und das Logo auf mehrfarbigen Gründen oder Bildern. Bei Lineart auf Bildern ist das Manual uneinheitlich, im Zweifel anfragen. Auf Beschilderung kein gestürztes oder vertikales Logo.'), { id: 'varianten' }),
-      exp ? '' : abschnitt('', mehr('Logodateien im Markenordner', tabelle(null, LOGODATEIEN.map(([d, t]) => [t, kopie(LOGOORDNER + d.split(' / ')[0]!, 'Pfad', { anzeige: d })]), { html: true })), { id: 'logodateien' }),
+      EXPORT_BAU || exp ? '' : abschnitt('', mehr('Logodateien im Markenordner', tabelle(null, LOGODATEIEN.map(([d, t]) => [t, kopie(LOGOORDNER + d.split(' / ')[0]!, 'Pfad', { anzeige: d })]), { html: true })), { id: 'logodateien' }),
     );
   },
   mount(el) {

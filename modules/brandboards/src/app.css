@@ -64,5 +64,5 @@ body { margin: 0; color: var(--k-ink); font: 16px/1.5 var(--k-font); padding: 24
 .start .dot.leer { box-shadow: none; }
 .start mark { background: #ffe9a3; color: inherit; border-radius: 3px; }
 .start p.leer { color: var(--k-sec); margin: 0; padding: 24px; border-radius: 16px; background: var(--k-layer); }
-@media (max-width: 600px) { body { padding: 16px 16px 28px; } .treffer button { grid-template-columns: 28px minmax(0, 1fr); } .treffer .sec { grid-column: 2; } .bkarten { gap: 24px 16px; } }
+@media (max-width: 600px) { body { padding: 16px 16px 28px; } .ssuche kbd { display: none; } .treffer button { grid-template-columns: 28px minmax(0, 1fr); } .treffer .sec { grid-column: 2; } .bkarten { gap: 24px 16px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

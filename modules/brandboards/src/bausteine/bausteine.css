@@ -25,7 +25,7 @@
 .bb .row1 { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .bb .brand { display: flex; align-items: center; margin-right: auto; }
 .bb .brand .blogo { width: 136px; height: auto; display: block; }
-.bb .bsearch { flex: 0 1 300px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 16px; border-radius: 22px; background: var(--panel); color: var(--ink2); cursor: text; transition: background .15s var(--e-out), box-shadow .15s var(--e-out); }
+.bb .bsearch { flex: 1 1 160px; max-width: 300px; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 16px; border-radius: 22px; background: var(--panel); color: var(--ink2); cursor: text; transition: background .15s var(--e-out), box-shadow .15s var(--e-out); }
 .bb .bsearch:hover { background: var(--hover); }
 .bb .bsearch:focus-within { background: #fff; box-shadow: 0 0 0 2px var(--act-t); }
 .bb .bsearch input { flex: 1; height: 100%; border: 0; background: transparent; color: var(--ink); font: 16px var(--sans); outline: none; }
@@ -70,7 +70,7 @@
 /* Umschalter: Schiene mit weißem Schieber */
 .bb .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 12px; background: var(--seg, #efefef); }
 .bb .seg button { all: unset; box-sizing: border-box; position: relative; isolation: isolate; min-height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 9px; color: var(--ink2); cursor: pointer; font: 500 16px var(--sans); white-space: nowrap; transition: color .15s var(--e-out); }
-.bb .seg button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 1px rgba(0, 0, 0, .04); opacity: 0; transform-origin: 0 0; }
+.bb .seg button::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .16), 0 0 0 1px rgba(0, 0, 0, .22); opacity: 0; transform-origin: 0 0; }
 .bb .seg button:hover { color: var(--ink); }
 .bb .seg button[aria-pressed=true] { color: var(--ink); font-weight: 600; }
 .bb .seg button[aria-pressed=true]::before { opacity: 1; }
@@ -81,7 +81,6 @@
 .bb .btn.sm { min-height: 36px; padding: 0 12px; }
 .bb .btn:hover, .bb .ib:hover { background: var(--panel); }
 .bb .btn:active, .bb .ib:active { transform: scale(.96); transition-duration: .08s; }
-.bb .btn:disabled, .bb .btn[disabled] { color: var(--ink2); background: var(--panel); cursor: not-allowed; transform: none; }
 .bb .btn:focus-visible, .bb .ib:focus-visible { outline: 2px solid var(--act-t); outline-offset: 2px; }
 .bb .btn.still, .bb .ib { box-shadow: none; background: transparent; color: var(--ink2); }
 .bb .btn.still { padding: 0 12px 0 8px; gap: 4px; }
@@ -93,7 +92,8 @@
 .bb .ib[aria-pressed=true] .i-stern { fill: currentColor; animation: bb-pop .4s var(--e-feder); }
 .bb .btn[data-copy], .bb .btn[data-fexport] { background: var(--act-l); color: var(--act-t); box-shadow: none; cursor: copy; }
 .bb .btn[data-copy]:hover, .bb .btn[data-fexport]:hover { background: var(--act-h); }
-.bb .btn.done { background: var(--act-t); color: #fff; }
+.bb .btn.done, .bb .btn.done:hover { background: var(--act-t); color: #fff; }
+.bb .btn:disabled, .bb .btn:disabled:hover { color: var(--ink2); background: var(--panel); cursor: not-allowed; transform: none; }
 
 /* Kopierbarer Wert */
 .bb .cp { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 2px 10px; border-radius: var(--r-s); background: var(--act-l); color: var(--act-t); cursor: copy; font: 500 16px var(--sans); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; transition: background .15s var(--e-out), color .15s var(--e-out), transform .2s var(--e-feder); }
@@ -166,7 +166,7 @@
 .bb .chip.v-klein .val { font-size: 16px; font-weight: 400; }
 .bb .chip .val.leer { font-size: 16px; font-weight: 400; }
 .bb .chip .us { line-height: 1.35; margin-top: auto; padding-top: 12px; }
-.bb .chip .wn { display: flex; gap: 6px; align-items: flex-start; line-height: 1.3; margin-top: auto; padding: 4px 8px; border-radius: var(--r-s); background: color-mix(in srgb, currentColor 14%, transparent); }
+.bb .chip .wn { display: flex; gap: 6px; align-items: flex-start; line-height: 1.3; margin-top: auto; padding: 4px 8px; border-radius: var(--r-s); background: #fff; color: var(--ink); }
 .bb .chip .us + .wn { margin-top: 8px; }
 .bb .chip .wn .i { width: 16px; height: 16px; margin-top: 2px; }
 .bb .chip .ico { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, currentColor 12%, transparent); opacity: .8; transition: opacity .15s var(--e-out), background .15s var(--e-out), transform .3s var(--e-feder); }
@@ -219,7 +219,6 @@
 .bb .skzr .cap { color: var(--ink); }
 
 /* Suche im Board und Sprungziel */
-.bb .results { animation: bb-ein .2s var(--e-out); }
 .bb .results .rh { font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 12px; }
 .bb .results .sec { color: var(--ink2); font-weight: 400; }
 /* Die ganze Zeile springt zum Fund: der Sprungknopf deckt sie ab, der Kopierwert liegt darüber. */
@@ -237,9 +236,8 @@
 .bb .empty { margin: 0; padding: 24px; border-radius: var(--r-l); background: var(--panel); color: var(--ink2); }
 .bb .ziel { animation: bb-ziel 2.2s var(--e-out); border-radius: var(--r-l); }
 @keyframes bb-ziel { 0% { box-shadow: 0 0 0 0 var(--act-t); } 12%, 55% { box-shadow: 0 0 0 4px var(--act-t); } 100% { box-shadow: 0 0 0 4px transparent; } }
-.bb .toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); min-height: 48px; padding: 8px 22px 8px 16px; border-radius: 24px; background: #161616; color: #fff; box-shadow: 0 12px 32px rgba(0, 0, 0, .24); pointer-events: none; opacity: 0; transform: translate(-50%, 12px) scale(.96); transition: opacity .16s var(--e-zu), transform .16s var(--e-zu); }
-.bb .toast.show { opacity: 1; transform: translate(-50%, 0); transition: opacity .22s var(--e-out), transform .3s var(--e-feder); }
-.bb .toast:empty { display: none; }
+.bb .toast { position: fixed; left: 16px; right: 16px; bottom: 24px; z-index: 60; width: fit-content; margin-inline: auto; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 22px 8px 16px; border-radius: 24px; background: #161616; color: #fff; box-shadow: 0 12px 32px rgba(0, 0, 0, .24); pointer-events: none; opacity: 0; transform: translateY(12px) scale(.96); transition: opacity .16s var(--e-zu), transform .16s var(--e-zu); }
+.bb .toast.show { opacity: 1; transform: none; transition: opacity .22s var(--e-out), transform .3s var(--e-feder); }
 
 @media (max-width: 900px) {
   .bb .w-halb, .bb .w-drittel, .bb .w-zwei-drittel { grid-column: span 6; }
@@ -250,7 +248,8 @@
 @media (max-width: 700px) {
   .bb .grid2 { grid-template-columns: minmax(0, 1fr); }
   .bb .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bb .bsearch { order: 5; flex: 1 1 100%; }
+  .bb .bsearch { order: 5; flex: 1 1 100%; max-width: none; }
+  .bb .bsearch kbd { display: none; }
   .bb .btn .kurz { display: none; }
   .bb .tool { padding: 16px; border-radius: var(--r-l); }
   .bb .dd { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -260,4 +259,7 @@
 /* Im HTML-Export fehlen interne Hinweise. Die Regel muss jede Darstellung der Bausteine überstimmen. */
 .bb.export :is(.wn, .wh, .intern) { display: none !important; }
 
-@media (prefers-reduced-motion: reduce) { .bb *, .bb *::before, .bb *::after { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .bb *, .bb *::before, .bb *::after { transition: none !important; animation: none !important; }
+  .bb .ziel { box-shadow: 0 0 0 4px var(--act-t); }
+}

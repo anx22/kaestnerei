@@ -32,7 +32,7 @@ export function zeigeStart(root: HTMLElement, o: StartOpt) {
     return `<li class="bkarte" style="--i:${Math.min(i, 8)}"><button type="button" class="bk" data-pfad="/${esc(b.slug)}">`
       + `<span class="bstage">${logoFrei(b.logo)}<span class="bfarben" aria-hidden="true">${b.hauptfarben.map((f) => `<i style="background:${esc(f)}"></i>`).join('')}</span></span>`
       + `<span class="bname">${esc(b.name)}</span></button>`
-      + `<button type="button" class="stern" data-favorit="${esc(b.slug)}" aria-pressed="${an}" aria-label="${esc(b.name)} ${an ? 'aus den Favoriten nehmen' : 'als Favorit merken'}">${ICON_STERN}</button></li>`;
+      + `<button type="button" class="stern" data-favorit="${esc(b.slug)}" aria-pressed="${an}" aria-label="${esc(b.name)} als Favorit">${ICON_STERN}</button></li>`;
   };
   const reihe = (id: string, titel: string, boards: Board[], zahl = false) =>
     `<section aria-labelledby="${id}"><h2 id="${id}">${titel}${zahl ? ` <span>${boards.length}</span>` : ''}</h2><ul class="bkarten">${boards.map(karte).join('')}</ul></section>`;
@@ -71,7 +71,13 @@ export function zeigeStart(root: HTMLElement, o: StartOpt) {
   root.onclick = (e) => {
     const t = e.target as HTMLElement;
     const f = t.closest<HTMLElement>('[data-favorit]');
-    if (f) { o.favorit(f.dataset.favorit!); zeige(); root.querySelector<HTMLElement>(`[data-favorit="${CSS.escape(f.dataset.favorit!)}"]`)?.focus(); return; }
+    if (f) {
+      // Derselbe Stern steht bei vielen Boards in mehreren Reihen: Fokus bleibt in der Reihe, in der er gedrückt wurde.
+      const reihe = f.closest('section')?.getAttribute('aria-labelledby'), stern = `[data-favorit="${CSS.escape(f.dataset.favorit!)}"]`;
+      o.favorit(f.dataset.favorit!); zeige();
+      ((reihe && root.querySelector<HTMLElement>(`[aria-labelledby="${reihe}"] ${stern}`)) || root.querySelector<HTMLElement>(stern))?.focus();
+      return;
+    }
     const p = t.closest<HTMLElement>('[data-pfad]');
     if (p) { o.oeffne(p.dataset.pfad!); return; }
     const h = t.closest<HTMLElement>('[data-treffer]');

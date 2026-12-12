@@ -41,19 +41,31 @@ export function schriftAuf(hex: string, dunkel = '#161616') {
   return k('#000000') > k('#ffffff') ? '#000000' : '#ffffff';
 }
 
+/** Anteil der Bedienfarbe in den getönten Flächen kopierbarer Werte: in Ruhe und unter dem Zeiger. */
+export const TOENUNG = { ruhe: 0.09, zeiger: 0.18 } as const;
+
+const rgb = (hex: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim()); return m ? [0, 2, 4].map((i) => parseInt(m[1]!.slice(i, i + 2), 16)) : null; };
+const hex6 = (v: number[]) => '#' + v.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+
+/** Farbe mit Weiß gemischt, wie `color-mix(in srgb, <hex> <anteil>, #fff)`. */
+export function toenung(hex: string, anteil: number) {
+  const v = rgb(hex);
+  return v ? hex6(v.map((x) => x * anteil + 255 * (1 - anteil))) : '#ffffff';
+}
+
 /**
- * Dunkelt eine Farbe in kleinen Schritten ab, bis sie auf Weiß mindestens `ziel` Kontrast hat.
- * Für Text und gefüllte Bedienelemente in der Akzentfarbe. Der Zielwert lässt Luft, damit der
- * Text auch auf der getönten Fläche eines Kopierwerts 4,5:1 hält.
+ * Bedienfarbe für Text und gefüllte Bedienelemente: dunkelt die Farbe in kleinen Schritten ab,
+ * bis sie als Text auf ihrer dunkelsten getönten Fläche 4,5:1 hält. Dann hält sie es auch auf
+ * Weiß und trägt weiße Schrift.
  */
-export function textfarbe(hex: string, ziel = 5.6) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return '#161616';
-  let rgb = [0, 2, 4].map((i) => parseInt(m[1]!.slice(i, i + 2), 16));
+export function textfarbe(hex: string) {
+  let v = rgb(hex);
+  if (!v) return '#161616';
+  const grund = toenung(hex, TOENUNG.zeiger);
   for (let i = 0; i < 80; i++) {
-    const h = '#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
-    if ((kontrast(h, '#ffffff') ?? 0) >= ziel) return h;
-    rgb = rgb.map((v) => v * 0.96);
+    const h = hex6(v);
+    if ((kontrast(h, grund) ?? 0) >= 4.5) return h;
+    v = v.map((x) => x * 0.96);
   }
   return '#161616';
 }

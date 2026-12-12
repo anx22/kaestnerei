@@ -10,7 +10,7 @@ const formatId = (k: string) => k.toLowerCase().replace(/\s+/g, '-');
 
 const schriftkarten = () => `<div class="rm-fonts">${SCHRIFTEN.map((f) => `<div class="karte"><b>${esc(f.name)}</b>`
   + `<div class="s" style="font-family:${esc(f.familie)},var(--sans)">${f.gewichte.map((w) => `<span style="font-weight:${w}">Aa12</span>`).join(' ')}</div>`
-  + `<div>${esc(f.rolle)}</div><div class="cap">${esc(f.schnitte)}</div>${f.probe ? `<div class="probe intern" data-probe="${esc(f.probe)}"></div>` : ''}</div>`).join('')}</div>`;
+  + `<div>${esc(f.rolle)}</div><div class="cap">${esc(f.schnitte)}</div>${f.probe ? `<div class="probe" data-probe="${esc(f.probe)}"></div>` : ''}</div>`).join('')}</div>`;
 
 function leiter(format: string) {
   const r = GROESSEN[format]!, mx = Math.max(...r.map((x) => x[0]));

@@ -54,9 +54,9 @@ const favorit = (slug: string) => {
   speichere();
 };
 
-const sternLabel = (b: Board) => (prefs.favoriten.includes(b.slug) ? 'Aus den Favoriten nehmen' : 'Als Favorit merken');
+const sternTipp = (b: Board) => (prefs.favoriten.includes(b.slug) ? 'Aus den Favoriten nehmen' : 'Als Favorit merken');
 const kopfLinks = '<button type="button" class="btn still" data-aktion="start" aria-label="Alle Boards">' + ICON_ZURUECK + '<span class="kurz">Alle Boards</span></button>';
-const aktionen = (b: Board) => `<button type="button" class="ib" data-aktion="favorit" aria-pressed="${prefs.favoriten.includes(b.slug)}" aria-label="${sternLabel(b)}" title="${sternLabel(b)}">${ICON_STERN}</button>`
+const aktionen = (b: Board) => `<button type="button" class="ib" data-aktion="favorit" aria-pressed="${prefs.favoriten.includes(b.slug)}" aria-label="Favorit" title="${sternTipp(b)}">${ICON_STERN}</button>`
   + `<button type="button" class="btn" data-aktion="export" aria-label="HTML-Export herunterladen">${ICON_LADEN}<span class="kurz">HTML-Export</span></button>`;
 
 /** Zeigt ein Board und gibt die vollständige Adresse zurück, etwa `/rheinmetall/farben`. */
@@ -83,7 +83,7 @@ function zeigeBoard(b: Board, pfad: string) {
       if (name === 'favorit') {
         favorit(b.slug);
         knopf.setAttribute('aria-pressed', String(prefs.favoriten.includes(b.slug)));
-        knopf.setAttribute('aria-label', sternLabel(b)); knopf.title = sternLabel(b);
+        knopf.title = sternTipp(b);
         return;
       }
       if (name === 'export') {

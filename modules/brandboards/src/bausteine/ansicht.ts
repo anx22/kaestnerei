@@ -1,7 +1,7 @@
 import type { Board, Ctx, Zustand } from '../board.ts';
 import { gleite, spiele } from './bewegung.ts';
 import { farbexport } from './farben.ts';
-import { esc, ICON_HAKEN, ICON_SUCHE, ICON_WARN, ICON_WEITER, textfarbe } from './html.ts';
+import { esc, ICON_HAKEN, ICON_SUCHE, ICON_WARN, ICON_WEITER, textfarbe, TOENUNG, toenung } from './html.ts';
 import { logo, logoSprite } from './logo.ts';
 import { finde, norm } from './suche.ts';
 
@@ -30,7 +30,7 @@ export type AnsichtOpt = {
  * Flächen kopierbarer Werte in Ruhe und unter dem Zeiger, `--kopf` die Farbe für Marken in Listen und Skizzen.
  */
 export const farbvariablen = (b: Board) =>
-  `--act:${b.akzent};--act-t:${textfarbe(b.akzent)};--act-l:color-mix(in srgb,${b.akzent} 9%,#fff);--act-h:color-mix(in srgb,${b.akzent} 18%,#fff);--kopf:${b.kopffarbe ?? '#161616'}`;
+  `--act:${b.akzent};--act-t:${textfarbe(b.akzent)};--act-l:${toenung(b.akzent, TOENUNG.ruhe)};--act-h:${toenung(b.akzent, TOENUNG.zeiger)};--kopf:${b.kopffarbe ?? '#161616'}`;
 
 export function mountAnsicht(root: HTMLElement, board: Board, opts: AnsichtOpt) {
   let z: Zustand = { ...opts.zustand, wahl: { ...opts.zustand.wahl } };
@@ -77,6 +77,8 @@ export function mountAnsicht(root: HTMLElement, board: Board, opts: AnsichtOpt) 
     const neu = root.querySelector<HTMLElement>('[data-reiter][aria-current=page]');
     if (von && neu && neu !== alt) gleite(von, neu);
     main.innerHTML = `<h2 class="sr">${esc(r.titel)}</h2>${r.html(ctx())}`;
+    // Im Export stehen interne Hinweise gar nicht erst im Dokument.
+    if (opts.export) for (const x of main.querySelectorAll('.wn, .wh, .intern')) x.remove();
     r.mount?.(main, ctx());
     blende(r.id);
   }
@@ -85,7 +87,11 @@ export function mountAnsicht(root: HTMLElement, board: Board, opts: AnsichtOpt) 
     if (!z.wert) return;
     const ziel = main.querySelector<HTMLElement>(`[data-wert="${CSS.escape(z.wert)}"]`);
     if (!ziel) return;
-    ziel.scrollIntoView({ block: 'center' });
+    const zentriere = () => ziel.scrollIntoView({ block: 'center' });
+    zentriere();
+    // Eingebettet zieht die Hülle die Höhe des Rahmens erst nach dem Zeichnen nach: so lange neu ausrichten.
+    addEventListener('resize', zentriere);
+    setTimeout(() => removeEventListener('resize', zentriere), 700);
     ziel.classList.add('ziel');
     setTimeout(() => ziel.classList.remove('ziel'), 2400);
     // Sprung erledigt: Ziel aus der Adresse nehmen, damit derselbe Treffer erneut springt.
@@ -109,13 +115,15 @@ export function mountAnsicht(root: HTMLElement, board: Board, opts: AnsichtOpt) 
     return i < 0 ? esc(s) : `${esc(s.slice(0, i))}<mark>${esc(s.slice(i, i + w.length))}</mark>${esc(s.slice(i + w.length))}`;
   };
   const SUCHE = '?suche';
+  /** Der Export kennt weder interne Hinweise noch Funde in Abschnitten, die er weglässt. */
+  const funde = opts.export ? board.suche.filter((f) => !f.intern).map((f) => ({ ...f, hinweis: undefined })) : board.suche;
   function zeigeSuche() {
     const t = norm(q);
     for (const x of root.querySelectorAll('[data-reiter]')) x.setAttribute('aria-current', 'false');
-    const hits = finde(board.suche, q);
+    const hits = finde(funde, q);
     const titel = (id: string) => board.reiter.find((r) => r.id === id)?.titel ?? id;
     main.innerHTML = `<section class="results${hits.some((f) => f.farbe) ? '' : ' ohne-farbe'}" aria-label="Suchergebnisse"><h2 class="rh">Treffer für „${esc(q.trim())}“ <span class="sec">${hits.length || 'keine'}</span></h2>`
-      + (hits.length ? hits.map((f, i) => `<div class="hit">${f.farbe ? `<i class="dot" style="background:${esc(f.farbe)}"></i>` : '<i class="dot leer"></i>'}<div><b>${markiere(f.titel, t)}</b>${f.wert ? `<button type="button" class="cp" data-copy="${esc(f.wert)}" data-label="${esc(f.titel)}">${markiere(f.wert, t)}</button>` : ''}${!f.wert && f.text ? `<br><span class="sec">${markiere(f.text, t)}</span>` : ''}</div><button type="button" class="link" data-fund="${i}" aria-label="Im Reiter ${esc(titel(f.reiter))} zeigen">${esc(titel(f.reiter))}${ICON_WEITER}</button></div>`).join('')
+      + (hits.length ? hits.map((f, i) => `<div class="hit">${f.farbe ? `<i class="dot" style="background:${esc(f.farbe)}"></i>` : '<i class="dot leer"></i>'}<div><b>${markiere(f.titel, t)}</b>${f.wert ? `<button type="button" class="cp" data-copy="${esc(f.wert)}" data-label="${esc(f.titel)}">${markiere(f.wert, t)}</button>` : ''}${!f.wert && f.text ? `<br><span class="sec">${markiere(f.text, t)}</span>` : ''}</div><button type="button" class="link" data-fund="${i}" aria-label="${esc(f.titel)}${f.wert ? ` ${esc(f.wert)}` : ''}: im Reiter ${esc(titel(f.reiter))} zeigen">${esc(titel(f.reiter))}${ICON_WEITER}</button></div>`).join('')
         : '<p class="empty">Kein Treffer. Versuche einen Farbnamen, eine RAL- oder Pantone-Nummer oder Begriffe wie Schutzraum.</p>')
       + '</section>';
     if (gezeigt !== SUCHE) spiele(main, 'ein', 300);

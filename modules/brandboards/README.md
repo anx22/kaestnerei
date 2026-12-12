@@ -80,8 +80,9 @@ Sonderteile mit (`stil`).
 `pnpm build` im Modul: `vite build`, danach `build.ts`. Das Skript schreibt
 `dist/modulsuche/brandboards.json` für die Suche der Hülle und baut je Board einen Viewer unter
 `viewer/<kunde>/`. Der Knopf „HTML-Export“ setzt den Viewer zu einer einzelnen Datei
-zusammen, die offline läuft und nur dieses Board enthält. Interne Angaben (Hinweise an
-Werten, Pfade im Markenordner) lässt der Export weg.
+zusammen, die offline läuft und nur dieses Board enthält. Interne Hinweise an Werten zeigt
+und findet der Export nicht. Was im Code hinter `EXPORT_BAU` steht, etwa die Pfade im
+Markenordner, fehlt schon in der Datei.
 
 ## Speicher
 
